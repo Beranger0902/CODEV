@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -40,6 +41,16 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
 				"Cette opération entre en conflit avec des données existantes.");
 		problem.setProperty("code", "CONFLICT");
+		return problem;
+	}
+
+	/** Deux modifications simultanées de la même ressource (verrou optimiste {@code @Version}). */
+	@ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+	ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+		log.debug("Conflit de mise à jour concurrente : {}", ex.getMessage());
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"La ressource a été modifiée entre-temps. Rechargez-la puis réessayez.");
+		problem.setProperty("code", "CONCURRENT_UPDATE");
 		return problem;
 	}
 

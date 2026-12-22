@@ -55,6 +55,7 @@ com.novacore
 ├── catalog/         Référentiel technologies + domaines (API publique : Catalog)
 ├── profile/         Profil développeur, compétences, domaines, liens, visibilité
 ├── project/         Projets, candidatures, membres (p.1) + tâches, jalons, Kanban (p.2)
+├── qa/              Questions, réponses, solution acceptée, votes, commentaires
 └── notification/    Envoi d'e-mails (API publique : MailService)
 ```
 
@@ -184,9 +185,36 @@ Espace de travail **réservé aux membres** du projet (l'accès suit l'acceptati
 Détails : tâches avec statut (TODO/IN_PROGRESS/IN_REVIEW/DONE), priorité, assigné (membre uniquement),
 échéance et jalon ; **dépendances avec détection de cycle** ; progression des jalons (tâches terminées).
 
+## Questions et réponses (`qa`)
+
+Entraide technique : questions contextualisées (code, erreur, résultat attendu, essais), réponses,
+solution acceptée, votes, commentaires. Lecture publique, écriture réservée aux membres connectés.
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/questions` | public — filtres `status`/`technologyId`/`tag`/`unanswered`/`search`, tri `createdAt`/`score`/`lastActivityAt` |
+| GET | `/api/v1/questions/{id}` · `/similar` | public — page complète (jeton optionnel : votes et droits du lecteur) |
+| POST | `/api/v1/questions` | connecté — 1 à 5 technologies du référentiel, 5 mots-clés au plus |
+| PUT | `/api/v1/questions/{id}` | auteur |
+| POST | `/api/v1/questions/{id}/close` · `/reopen` | auteur ou modérateur (l'auteur ne rouvre pas une fermeture de modération) |
+| DELETE | `/api/v1/questions/{id}` | auteur tant qu'il n'y a pas de réponse, ou modérateur |
+| POST | `/api/v1/questions/{id}/answers` | connecté — 15 caractères minimum, question non fermée |
+| PUT/DELETE | `/api/v1/answers/{id}` | auteur (une solution acceptée n'est supprimable que par un modérateur) |
+| POST/DELETE | `/api/v1/answers/{id}/accept` | auteur de la question — une seule solution par question |
+| PUT | `/api/v1/questions/{id}/vote` · `/api/v1/answers/{id}/vote` | connecté — `direction` 1, -1 ou 0 (retrait) ; pas de vote pour soi |
+| POST | `/api/v1/questions/{id}/comments` · `/api/v1/answers/{id}/comments` | connecté |
+| DELETE | `/api/v1/qa-comments/{id}` | auteur ou modérateur |
+| GET | `/api/v1/me/questions` · `/api/v1/me/answers` | connecté |
+
+Détails : mots-clés normalisés (`#Spring Boot` → `spring-boot`) ; liens de source limités à http(s) ;
+compteurs (score, réponses, vues) mis à jour par des UPDATE atomiques, sûrs face aux votes simultanés ;
+une vue est comptée à chaque consultation par un autre que l'auteur (sans dédoublonnage pour l'instant) ;
+fermetures, réouvertures, suppressions et choix de solution sont audités.
+
 ## Prochains modules
 
-`qa` (questions/réponses) → portfolio projets → `moderation`.
+Portfolio projets → `moderation` (signalements, file de modération ; le module `qa` expose déjà les
+actions de modérateur).
 
 ## Licence
 
