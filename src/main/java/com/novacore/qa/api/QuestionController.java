@@ -9,6 +9,7 @@ import com.novacore.qa.api.QaDtos.QuestionRequest;
 import com.novacore.qa.api.QaDtos.VoteRequest;
 import com.novacore.qa.application.CommentService;
 import com.novacore.qa.application.QaInputs.QuestionInput;
+import com.novacore.qa.application.QaViews.CategoryView;
 import com.novacore.qa.application.QaViews.CommentView;
 import com.novacore.qa.application.QaViews.QuestionDetail;
 import com.novacore.qa.application.QaViews.QuestionSummary;
@@ -59,15 +60,31 @@ class QuestionController {
 		this.comments = comments;
 	}
 
-	@Operation(summary = "Rechercher des questions (filtres : status, technologyId, tag, unanswered, search ; "
-			+ "tri : createdAt, score, lastActivityAt)")
+	@Operation(summary = "Rechercher des questions (filtres : status, category, technologyId, tag, unanswered, "
+			+ "search ; tri : createdAt, score, lastActivityAt)")
 	@GetMapping("/questions")
 	@SecurityRequirements
 	Page<QuestionSummary> search(@RequestParam(required = false) String status,
+			@RequestParam(required = false) String category,
 			@RequestParam(required = false) UUID technologyId, @RequestParam(required = false) String tag,
 			@RequestParam(defaultValue = "false") boolean unanswered, @RequestParam(required = false) String search,
 			@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-		return questions.search(status, technologyId, tag, unanswered, search, pageable);
+		return questions.search(status, category, technologyId, tag, unanswered, search, pageable);
+	}
+
+	@Operation(summary = "Catégories de questions et leurs libellés")
+	@GetMapping("/questions/categories")
+	@SecurityRequirements
+	List<CategoryView> categories() {
+		return QuestionService.categories();
+	}
+
+	@Operation(summary = "Historique public des questions d'un membre")
+	@GetMapping("/users/{username}/questions")
+	@SecurityRequirements
+	Page<QuestionSummary> byMember(@PathVariable String username,
+			@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+		return questions.byUsername(username, pageable);
 	}
 
 	@Operation(summary = "Consulter une question avec ses réponses et commentaires")
@@ -153,7 +170,7 @@ class QuestionController {
 
 	private static QuestionInput toInput(QuestionRequest r) {
 		return new QuestionInput(r.title(), r.body(), r.codeSnippet(), r.errorMessage(), r.expectedResult(),
-				r.attempts(), r.technologyIds(), r.tags());
+				r.attempts(), r.technologyIds(), r.tags(), r.category());
 	}
 
 }

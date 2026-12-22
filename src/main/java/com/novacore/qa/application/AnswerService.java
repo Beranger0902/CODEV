@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.novacore.identity.Accounts;
 import com.novacore.qa.application.QaInputs.AnswerInput;
 import com.novacore.qa.application.QaViews.AnswerSummary;
 import com.novacore.qa.application.QaViews.AnswerView;
@@ -45,10 +46,13 @@ public class AnswerService {
 
 	private final AuditLogger audit;
 
+	private final Accounts accounts;
+
 	private final Clock clock;
 
 	AnswerService(AnswerRepository answers, QuestionRepository questions, QuestionService questionService,
-			CommentRepository comments, VoteRepository votes, QaAssembler assembler, AuditLogger audit, Clock clock) {
+			CommentRepository comments, VoteRepository votes, QaAssembler assembler, AuditLogger audit,
+			Accounts accounts, Clock clock) {
 		this.answers = answers;
 		this.questions = questions;
 		this.questionService = questionService;
@@ -56,6 +60,7 @@ public class AnswerService {
 		this.votes = votes;
 		this.assembler = assembler;
 		this.audit = audit;
+		this.accounts = accounts;
 		this.clock = clock;
 	}
 
@@ -132,6 +137,12 @@ public class AnswerService {
 			audit.record(viewer.id(), "ANSWER_UNACCEPTED", "ANSWER", answerId, client);
 		}
 		return questionService.detail(question, viewer, question.getViewCount());
+	}
+
+	/** Historique public des réponses d'un membre actif. */
+	@Transactional(readOnly = true)
+	public Page<AnswerSummary> byUsername(String username, Pageable pageable) {
+		return byAuthor(QuestionService.activeMember(accounts, username), pageable);
 	}
 
 	@Transactional(readOnly = true)

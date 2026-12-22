@@ -25,7 +25,8 @@ final class QaDtos {
 			@Size(max = 1000) String expectedResult,
 			@Size(max = 2000) String attempts,
 			@NotEmpty(message = "Indiquez au moins une technologie.") List<UUID> technologyIds,
-			List<String> tags) {
+			List<String> tags,
+			String category) {
 	}
 
 	record AnswerRequest(

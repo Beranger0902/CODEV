@@ -17,20 +17,21 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
 
 
 	/**
-	 * Recherche avec filtres optionnels (statut, technologie, mot-clé, sans réponse, texte).
+	 * Recherche avec filtres optionnels (statut, catégorie, technologie, mot-clé, sans réponse, texte).
 	 * Un paramètre nul désactive le filtre correspondant ; pour le texte, c'est la chaîne vide
 	 * (un null serait typé {@code bytea} par PostgreSQL dans {@code lower()}).
 	 */
 	@Query("""
 			select q from Question q
 			where (:status is null or q.status = :status)
+			  and (:category is null or q.category = :category)
 			  and (:technologyId is null or :technologyId member of q.technologyIds)
 			  and (:tag is null or :tag member of q.tags)
 			  and (:unanswered = false or q.answerCount = 0)
 			  and (:term = '' or lower(q.title) like lower(concat('%', :term, '%'))
 			       or lower(q.body) like lower(concat('%', :term, '%')))""")
-	Page<Question> search(QuestionStatus status, UUID technologyId, String tag, boolean unanswered, String term,
-			Pageable pageable);
+	Page<Question> search(QuestionStatus status, QuestionCategory category, UUID technologyId, String tag,
+			boolean unanswered, String term, Pageable pageable);
 
 	Page<Question> findByAuthorId(UUID authorId, Pageable pageable);
 

@@ -18,6 +18,7 @@ import com.novacore.qa.application.VoteService;
 import com.novacore.shared.security.CurrentUser;
 import com.novacore.shared.web.ClientInfo;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -102,6 +103,14 @@ class AnswerController {
 	CommentView comment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID answerId,
 			@Valid @RequestBody CommentRequest r) {
 		return comments.commentAnswer(answerId, viewer(jwt), r.body());
+	}
+
+	@Operation(summary = "Historique public des réponses d'un membre")
+	@GetMapping("/users/{username}/answers")
+	@SecurityRequirements
+	Page<AnswerSummary> byMember(@PathVariable String username,
+			@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+		return answers.byUsername(username, pageable);
 	}
 
 	@Operation(summary = "Mes réponses")

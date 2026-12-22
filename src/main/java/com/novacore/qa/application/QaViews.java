@@ -14,7 +14,8 @@ public final class QaViews {
 	public record AuthorView(UUID id, String username, String displayName) {
 	}
 
-	public record QuestionSummary(UUID id, String title, String excerpt, String status, int score, int answerCount,
+	public record QuestionSummary(UUID id, String title, String excerpt, String status, String category,
+			int score, int answerCount,
 			long viewCount, boolean hasAcceptedAnswer, AuthorView author, List<TechnologyView> technologies,
 			List<String> tags, Instant createdAt, Instant lastActivityAt) {
 	}
@@ -38,7 +39,8 @@ public final class QaViews {
 	 * @param canModerate le demandeur est modérateur ou administrateur
 	 */
 	public record QuestionDetail(UUID id, String title, String body, String codeSnippet, String errorMessage,
-			String expectedResult, String attempts, String status, String closeReason, UUID acceptedAnswerId,
+			String expectedResult, String attempts, String status, String category, String closeReason,
+			UUID acceptedAnswerId,
 			int score, long viewCount, AuthorView author, List<TechnologyView> technologies, List<String> tags,
 			int viewerVote, boolean canEdit, boolean canAccept, boolean canModerate, List<CommentView> comments,
 			List<AnswerView> answers, Instant createdAt, Instant updatedAt) {
@@ -46,6 +48,10 @@ public final class QaViews {
 
 	public record AnswerSummary(UUID id, UUID questionId, String questionTitle, int score, boolean accepted,
 			Instant createdAt) {
+	}
+
+	/** Catégorie de question et son libellé, pour les formulaires et les filtres. */
+	public record CategoryView(String code, String label) {
 	}
 
 	public record VoteResult(int score, int viewerVote) {

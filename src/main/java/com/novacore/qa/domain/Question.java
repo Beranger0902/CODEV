@@ -55,6 +55,10 @@ public class Question {
 	@Column(nullable = false)
 	private QuestionStatus status = QuestionStatus.OPEN;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private QuestionCategory category = QuestionCategory.OTHER;
+
 	private String closeReason;
 
 	private UUID closedBy;
@@ -105,6 +109,10 @@ public class Question {
 		question.body = body;
 		question.lastActivityAt = now;
 		return question;
+	}
+
+	public void categorize(QuestionCategory category) {
+		this.category = category;
 	}
 
 	public void updateContent(String title, String body, String codeSnippet, String errorMessage,
@@ -195,6 +203,10 @@ public class Question {
 
 	public String getAttempts() {
 		return attempts;
+	}
+
+	public QuestionCategory getCategory() {
+		return category;
 	}
 
 	public QuestionStatus getStatus() {

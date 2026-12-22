@@ -49,7 +49,8 @@ class QaAssembler {
 
 	QuestionSummary toSummary(Question question, Authors authors) {
 		return new QuestionSummary(question.getId(), question.getTitle(), excerpt(question.getBody()),
-				question.getStatus().name(), question.getScore(), question.getAnswerCount(), question.getViewCount(),
+				question.getStatus().name(), question.getCategory().name(), question.getScore(),
+				question.getAnswerCount(), question.getViewCount(),
 				question.getAcceptedAnswerId() != null, authors.of(question.getAuthorId()),
 				catalog.technologies(question.getTechnologyIds()), List.copyOf(question.getTags()),
 				question.getCreatedAt(), question.getLastActivityAt());
@@ -78,7 +79,8 @@ class QaAssembler {
 
 		return new QuestionDetail(question.getId(), question.getTitle(), question.getBody(),
 				question.getCodeSnippet(), question.getErrorMessage(), question.getExpectedResult(),
-				question.getAttempts(), question.getStatus().name(), question.getCloseReason(),
+				question.getAttempts(), question.getStatus().name(), question.getCategory().name(),
+				question.getCloseReason(),
 				question.getAcceptedAnswerId(), question.getScore(), viewCount, authors.of(question.getAuthorId()),
 				catalog.technologies(question.getTechnologyIds()), List.copyOf(question.getTags()),
 				votesByTarget.getOrDefault(question.getId(), 0), author, author && !question.isClosed(),

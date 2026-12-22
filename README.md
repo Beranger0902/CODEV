@@ -282,7 +282,8 @@ solution acceptée, votes, commentaires. Lecture publique, écriture réservée 
 
 | Méthode | Route | Accès |
 |---|---|---|
-| GET | `/api/v1/questions` | public — filtres `status`/`technologyId`/`tag`/`unanswered`/`search`, tri `createdAt`/`score`/`lastActivityAt` |
+| GET | `/api/v1/questions` | public — filtres `status`/`category`/`technologyId`/`tag`/`unanswered`/`search`, tri `createdAt`/`score`/`lastActivityAt` |
+| GET | `/api/v1/questions/categories` | public — catégories et libellés |
 | GET | `/api/v1/questions/{id}` · `/similar` | public — page complète (jeton optionnel : votes et droits du lecteur) |
 | POST | `/api/v1/questions` | connecté — 1 à 5 technologies du référentiel, 5 mots-clés au plus |
 | PUT | `/api/v1/questions/{id}` | auteur |
@@ -295,8 +296,10 @@ solution acceptée, votes, commentaires. Lecture publique, écriture réservée 
 | POST | `/api/v1/questions/{id}/comments` · `/api/v1/answers/{id}/comments` | connecté |
 | DELETE | `/api/v1/qa-comments/{id}` | auteur ou modérateur |
 | GET | `/api/v1/me/questions` · `/api/v1/me/answers` | connecté |
+| GET | `/api/v1/users/{username}/questions` · `/answers` | public — historique d'un membre actif |
 
-Détails : mots-clés normalisés (`#Spring Boot` → `spring-boot`) ; liens de source limités à http(s) ;
+Détails : **catégorie** de la question (BUG, CONCEPT, DESIGN, BEST_PRACTICE, PERFORMANCE, SECURITY, TOOLING,
+OTHER par défaut), distincte des mots-clés libres ; mots-clés normalisés (`#Spring Boot` → `spring-boot`) ; liens de source limités à http(s) ;
 compteurs (score, réponses, vues) mis à jour par des UPDATE atomiques, sûrs face aux votes simultanés ;
 une vue est comptée à chaque consultation par un autre que l'auteur (sans dédoublonnage pour l'instant) ;
 fermetures, réouvertures, suppressions et choix de solution sont audités.
@@ -376,8 +379,8 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1, §2 et §3 terminés ; ensuite §4 (compléments
-Q&R), puis §6 (communautés), §7, §8, §9…
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4 terminés ; ensuite §6 (communautés),
+puis §7, §8, §9…
 
 ## Licence
 

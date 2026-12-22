@@ -30,6 +30,17 @@ class QuestionTest {
 	}
 
 	@Test
+	void categoryDefaultsToOtherAndCanChange() {
+		Question question = question();
+		assertThat(question.getCategory()).isEqualTo(QuestionCategory.OTHER);
+
+		question.categorize(QuestionCategory.SECURITY);
+
+		assertThat(question.getCategory()).isEqualTo(QuestionCategory.SECURITY);
+		assertThat(QuestionCategory.SECURITY.label()).isEqualTo("Sécurité");
+	}
+
+	@Test
 	void acceptingAnAnswerResolvesTheQuestion() {
 		Question question = question();
 		UUID answer = UUID.randomUUID();

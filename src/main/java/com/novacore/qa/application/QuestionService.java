@@ -1,17 +1,22 @@
 package com.novacore.qa.application;
 
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
 import com.novacore.catalog.Catalog;
+import com.novacore.identity.AccountSummary;
+import com.novacore.identity.Accounts;
 import com.novacore.qa.application.QaInputs.QuestionInput;
+import com.novacore.qa.application.QaViews.CategoryView;
 import com.novacore.qa.application.QaViews.QuestionDetail;
 import com.novacore.qa.application.QaViews.QuestionSummary;
 import com.novacore.qa.domain.AnswerRepository;
 import com.novacore.qa.domain.CommentRepository;
 import com.novacore.qa.domain.Question;
 import com.novacore.qa.domain.QuestionRepository;
+import com.novacore.qa.domain.QuestionCategory;
 import com.novacore.qa.domain.QuestionStatus;
 import com.novacore.qa.domain.Vote;
 import com.novacore.qa.domain.VoteRepository;
@@ -47,10 +52,13 @@ public class QuestionService {
 
 	private final AuditLogger audit;
 
+	private final Accounts accounts;
+
 	private final Clock clock;
 
 	QuestionService(QuestionRepository questions, AnswerRepository answers, CommentRepository comments,
-			VoteRepository votes, Catalog catalog, QaAssembler assembler, AuditLogger audit, Clock clock) {
+			VoteRepository votes, Catalog catalog, QaAssembler assembler, AuditLogger audit, Accounts accounts,
+			Clock clock) {
 		this.questions = questions;
 		this.answers = answers;
 		this.comments = comments;
@@ -58,6 +66,7 @@ public class QuestionService {
 		this.catalog = catalog;
 		this.assembler = assembler;
 		this.audit = audit;
+		this.accounts = accounts;
 		this.clock = clock;
 	}
 
@@ -80,14 +89,16 @@ public class QuestionService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<QuestionSummary> search(String status, UUID technologyId, String tag, boolean unanswered,
-			String search, Pageable pageable) {
+	public Page<QuestionSummary> search(String status, String category, UUID technologyId, String tag,
+			boolean unanswered, String search, Pageable pageable) {
 		QuestionStatus parsedStatus = StringUtils.hasText(status)
 				? QaSupport.parse(QuestionStatus.class, status, "INVALID_STATUS") : null;
+		QuestionCategory parsedCategory = StringUtils.hasText(category)
+				? QaSupport.parse(QuestionCategory.class, category, "INVALID_CATEGORY") : null;
 		String parsedTag = StringUtils.hasText(tag) ? Tags.normalizeOne(tag) : null;
 		String term = StringUtils.hasText(search) ? search.trim() : "";
 		var authors = assembler.authors();
-		return questions.search(parsedStatus, technologyId, parsedTag, unanswered, term, pageable)
+		return questions.search(parsedStatus, parsedCategory, technologyId, parsedTag, unanswered, term, pageable)
 			.map(q -> assembler.toSummary(q, authors));
 	}
 
@@ -103,6 +114,23 @@ public class QuestionService {
 			.stream()
 			.map(q -> assembler.toSummary(q, authors))
 			.toList();
+	}
+
+	/** Historique public des questions d'un membre actif. */
+	@Transactional(readOnly = true)
+	public Page<QuestionSummary> byUsername(String username, Pageable pageable) {
+		return byAuthor(activeMember(accounts, username), pageable);
+	}
+
+	public static List<CategoryView> categories() {
+		return Arrays.stream(QuestionCategory.values()).map(c -> new CategoryView(c.name(), c.label())).toList();
+	}
+
+	static UUID activeMember(Accounts accounts, String username) {
+		return accounts.findByUsername(username)
+			.filter(AccountSummary::active)
+			.map(AccountSummary::id)
+			.orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Membre introuvable."));
 	}
 
 	@Transactional(readOnly = true)
@@ -212,6 +240,9 @@ public class QuestionService {
 		}
 		question.replaceTechnologies(technologyIds);
 		question.replaceTags(Tags.normalize(input.tags()));
+		question.categorize(StringUtils.hasText(input.category())
+				? QaSupport.parse(QuestionCategory.class, input.category(), "INVALID_CATEGORY")
+				: QuestionCategory.OTHER);
 	}
 
 	private static String requireTitle(QuestionInput input) {
