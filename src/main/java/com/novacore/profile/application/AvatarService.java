@@ -9,6 +9,7 @@ import com.novacore.identity.Accounts;
 import com.novacore.profile.domain.Profile;
 import com.novacore.profile.domain.ProfileRepository;
 import com.novacore.shared.error.ApiException;
+import com.novacore.shared.storage.ImageNormalizer;
 import com.novacore.shared.storage.MediaStorage;
 import com.novacore.shared.storage.MediaStorage.StoredFile;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 @Transactional
 public class AvatarService {
+
+	/** Photo de profil : 512 px au plus. */
+	private static final int AVATAR_SIDE = 512;
 
 	private final ProfileRepository profiles;
 
@@ -38,7 +42,7 @@ public class AvatarService {
 
 	/** Renvoie l'adresse relative de la nouvelle photo. */
 	public String upload(UUID userId, byte[] content) {
-		AvatarImages.Normalized image = AvatarImages.normalize(content);
+		ImageNormalizer.Normalized image = ImageNormalizer.normalize(content, AVATAR_SIDE);
 		String key = storage.newKey("avatars", image.extension());
 		storage.put(key, image.content());
 		Profile profile = profiles.findByUserId(userId).orElseGet(() -> profiles.save(Profile.createFor(userId)));

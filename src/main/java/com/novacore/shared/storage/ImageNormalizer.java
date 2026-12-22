@@ -1,4 +1,4 @@
-package com.novacore.profile.application;
+package com.novacore.shared.storage;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -19,44 +19,46 @@ import javax.imageio.stream.ImageOutputStream;
 import com.novacore.shared.error.ApiException;
 
 /**
- * Contrôle et normalise une photo de profil (complément §25 : type et taille des fichiers téléversés).
+ * Contrôle et normalise une image téléversée (photo de profil, image d'une publication) — complément §25 :
+ * type et taille des fichiers téléversés.
  * <ul>
  * <li>le type est reconnu aux premiers octets (PNG ou JPEG), jamais au nom ni à l'en-tête fourni ;</li>
  * <li>les dimensions sont lues avant le décodage, pour refuser les « bombes » de décompression ;</li>
  * <li>l'image est redessinée et réencodée : les métadonnées (position GPS, appareil) disparaissent et
- * tout contenu caché est éliminé ; elle est réduite à 512 px au plus.</li>
+ * tout contenu caché est éliminé ; elle est réduite à la taille demandée.</li>
  * </ul>
  */
-final class AvatarImages {
+public final class ImageNormalizer {
 
-	static final int MAX_BYTES = 2 * 1024 * 1024;
-
-	static final int MAX_SIDE = 512;
+	public static final int MAX_BYTES = 2 * 1024 * 1024;
 
 	private static final int MIN_SIDE = 32;
 
 	private static final long MAX_PIXELS = 6000L * 6000L;
 
-	private AvatarImages() {
+	private ImageNormalizer() {
 	}
 
-	record Normalized(byte[] content, String extension) {
+	/** Image réencodée : extension « png » (si transparente) ou « jpg », et dimensions finales. */
+	public record Normalized(byte[] content, String extension, int width, int height) {
 	}
 
-	static Normalized normalize(byte[] input) {
+	/** @param maxSide plus grand côté autorisé : l'image est réduite au besoin, jamais agrandie */
+	public static Normalized normalize(byte[] input, int maxSide) {
 		if (input == null || input.length == 0) {
 			throw ApiException.badRequest("INVALID_IMAGE", "Aucun fichier reçu.");
 		}
 		if (input.length > MAX_BYTES) {
-			throw ApiException.badRequest("FILE_TOO_LARGE", "La photo est trop volumineuse (2 Mo maximum).");
+			throw ApiException.badRequest("FILE_TOO_LARGE", "L'image est trop volumineuse (2 Mo maximum).");
 		}
 		if (!isPng(input) && !isJpeg(input)) {
 			throw ApiException.badRequest("UNSUPPORTED_IMAGE", "Formats acceptés : JPEG ou PNG.");
 		}
 		BufferedImage source = read(input);
-		BufferedImage scaled = scale(source);
+		BufferedImage scaled = scale(source, maxSide);
 		boolean alpha = source.getColorModel().hasAlpha();
-		return alpha ? new Normalized(writePng(scaled), "png") : new Normalized(writeJpeg(scaled), "jpg");
+		byte[] content = alpha ? writePng(scaled) : writeJpeg(scaled);
+		return new Normalized(content, alpha ? "png" : "jpg", scaled.getWidth(), scaled.getHeight());
 	}
 
 	private static BufferedImage read(byte[] input) {
@@ -94,10 +96,10 @@ final class AvatarImages {
 		}
 	}
 
-	private static BufferedImage scale(BufferedImage source) {
+	private static BufferedImage scale(BufferedImage source, int maxSide) {
 		int width = source.getWidth();
 		int height = source.getHeight();
-		double ratio = Math.min(1.0, (double) MAX_SIDE / Math.max(width, height));
+		double ratio = Math.min(1.0, (double) maxSide / Math.max(width, height));
 		int targetWidth = Math.max(1, (int) Math.round(width * ratio));
 		int targetHeight = Math.max(1, (int) Math.round(height * ratio));
 		boolean alpha = source.getColorModel().hasAlpha();

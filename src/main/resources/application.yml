@@ -74,6 +74,11 @@ novacore:
     email-per-hour: 5
     token-per-hour: 30
     refresh-per-minute: 30
+  feed:
+    link-preview-enabled: true
+    posts-per-day: 50
+    comments-per-day: 300
+    images-per-day: 40
   storage:
     local-dir: ${NOVACORE_STORAGE_DIR:./data/media}
   mail:

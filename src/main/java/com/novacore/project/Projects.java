@@ -1,6 +1,7 @@
 package com.novacore.project;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -16,5 +17,8 @@ public interface Projects {
 	List<ProjectContribution> contributionsOf(UUID userId, UUID viewerId);
 
 	boolean isMember(UUID projectId, UUID userId);
+
+	/** Fiche courte d'un projet si {@code viewerId} (null = anonyme) a le droit de le voir. */
+	Optional<ProjectCard> visibleCard(UUID projectId, UUID viewerId);
 
 }

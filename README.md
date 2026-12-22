@@ -56,6 +56,7 @@ com.novacore
 ├── profile/         Profil développeur, compétences, parcours, photo, portfolio, badges, visibilité
 ├── project/         Projets, candidatures, membres (p.1) + tâches, jalons, Kanban (p.2)
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
+├── feed/            Publications, fil, commentaires, réactions, favoris, abonnements, tableau de bord
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
 └── notification/    Envoi d'e-mails (API publique : MailService)
 ```
@@ -300,6 +301,47 @@ compteurs (score, réponses, vues) mis à jour par des UPDATE atomiques, sûrs f
 une vue est comptée à chaque consultation par un autre que l'auteur (sans dédoublonnage pour l'instant) ;
 fermetures, réouvertures, suppressions et choix de solution sont audités.
 
+## Fil d'actualité et réseau (`feed`, catalogue §3)
+
+Publications des membres, interactions, abonnements et tableau de bord. Lecture publique (selon la
+visibilité de chaque publication), écriture réservée aux membres connectés.
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/feed` | public — `scope` ALL ou FOLLOWING (connecté), filtres `type`/`category`/`technologyId`, `cursor` + `size` |
+| POST | `/api/v1/posts` | connecté — brouillon, ou publiée si `publish: true` |
+| GET | `/api/v1/posts/{id}` | public — lien direct (`permalink` : `/posts/{id}`) |
+| PUT/DELETE | `/api/v1/posts/{id}` · POST `…/publish` | auteur |
+| POST | `/api/v1/posts/{id}/share` | connecté — partage interne avec commentaire facultatif |
+| PUT/DELETE | `/api/v1/posts/{id}/pin` | auteur — épinglée sur son profil (3 au plus) |
+| PUT/DELETE | `/api/v1/posts/{id}/reaction` · `/bookmark` | connecté — une réaction par membre (LIKE, CELEBRATE, INSIGHTFUL, SUPPORT, CURIOUS) ; favoris |
+| GET/POST | `/api/v1/posts/{id}/comments` | public / connecté — `parentId` pour répondre (un niveau) |
+| PUT/DELETE | `/api/v1/post-comments/{id}` | auteur ; suppression aussi par l'auteur de la publication ou un modérateur |
+| POST | `/api/v1/post-images` · GET `/{id}` | connecté (multipart `file`) / selon la visibilité de la publication |
+| GET | `/api/v1/me/posts?status=DRAFT` · `/me/bookmarks` · `/me/dashboard` | connecté |
+| GET | `/api/v1/users/{username}/posts` · `/network` · `/followers` · `/following` | public |
+| PUT/DELETE | `/api/v1/users/{username}/follow` | connecté |
+
+- **Types** déduits du contenu : TEXT, LINK, IMAGE (4 au plus, réencodées en 1600 px), PROJECT (présentation
+  d'un projet CODEV dont on est membre, montré seulement aux lecteurs qui peuvent le voir), SHARE. Catégories
+  GENERAL, SHOWCASE, RESOURCE, NEWS, CAREER, EVENT ; jusqu'à 5 technologies ; visibilité PUBLIC ou MEMBERS_ONLY.
+- **Fil chronologique** chargé par tranches avec un curseur (date de publication + identifiant, sans doublon
+  ni saut). Le fil personnalisé par centres d'intérêt reste à étudier (« si utile » dans le catalogue).
+- **Aperçu des liens** récupéré par le serveur avec des garde-fous **SSRF** : http(s) sur les ports standard,
+  adresses publiques uniquement (réseau interne, boucle locale, métadonnées cloud refusés), redirections
+  revérifiées une à une, délais courts, 512 Ko lus au plus, pas d'image distante. Désactivable
+  (`novacore.feed.link-preview-enabled`).
+- **Partage** : on partage toujours l'original, et un partage n'est jamais plus visible que lui ; si l'original
+  disparaît, le partage reste avec `sharedPostUnavailable: true`.
+- **Modération** : une publication signalée peut être masquée (réversible ; son auteur la voit encore, ses images
+  aussi), un commentaire est supprimé avec ses réponses.
+- **Tableau de bord** : publications (publiées, brouillons, réactions et commentaires reçus), réseau, projets en
+  cours, activité d'entraide. Communautés (§6) et notifications (§9) s'y ajouteront.
+- Quotas par membre et par 24 h (`novacore.feed`) : 50 publications, 300 commentaires, 40 images.
+- Compteurs (réactions, commentaires, partages) tenus par UPDATE atomiques ; les publications d'un auteur
+  suspendu ou désactivé disparaissent du fil ; la suppression d'un compte efface ses contenus et recalcule
+  les compteurs des publications touchées.
+
 ## Modération (`moderation`)
 
 Les membres signalent un contenu ; les signalements d'un même contenu sont regroupés dans un **dossier**
@@ -308,7 +350,7 @@ avertissement, suspension (jusqu'à 30 jours par un modérateur), bannissement (
 
 | Méthode | Route | Accès |
 |---|---|---|
-| POST | `/api/v1/reports` | connecté — `targetType` QUESTION/ANSWER/QA_COMMENT/PROJECT/PROFILE, motif, précisions |
+| POST | `/api/v1/reports` | connecté — `targetType` QUESTION/ANSWER/QA_COMMENT/PROJECT/PROFILE/POST/POST_COMMENT, motif, précisions |
 | GET | `/api/v1/me/reports` | connecté — ses signalements et leur issue (PENDING/ACTION_TAKEN/NO_VIOLATION) |
 | GET | `/api/v1/moderation/cases` | MODERATOR/ADMIN — file, filtres `status` (OPEN par défaut, ALL), `targetType`, `escalated` |
 | GET | `/api/v1/moderation/cases/{id}` | MODERATOR/ADMIN — contenu figé et actuel, signalements, auteur, antécédents, décision |
@@ -334,8 +376,8 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 et §2 terminés ; ensuite §3 (tableau de bord,
-fil d'actualité et réseau), puis §4, §6, §7, §8, §9…
+Version 1, domaine par domaine dans l'ordre du catalogue : §1, §2 et §3 terminés ; ensuite §4 (compléments
+Q&R), puis §6 (communautés), §7, §8, §9…
 
 ## Licence
 

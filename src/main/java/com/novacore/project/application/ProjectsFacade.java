@@ -3,12 +3,15 @@ package com.novacore.project.application;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.novacore.project.ProjectCard;
 import com.novacore.project.ProjectContribution;
 import com.novacore.project.Projects;
+import com.novacore.project.domain.Project;
 import com.novacore.project.domain.ProjectRepository;
 import com.novacore.project.domain.ProjectStatus;
 import com.novacore.project.domain.TaskRepository;
@@ -43,6 +46,19 @@ class ProjectsFacade implements Projects {
 				.stream())
 			.sorted(Comparator.comparing(ProjectContribution::joinedAt).reversed())
 			.toList();
+	}
+
+	@Override
+	public Optional<ProjectCard> visibleCard(UUID projectId, UUID viewerId) {
+		return projects.findById(projectId)
+			.filter(p -> p.isVisibleTo(viewerId) && (p.getStatus() != ProjectStatus.DRAFT || p.isMember(viewerId)))
+			.map(p -> new ProjectCard(p.getId(), p.getName(), p.getStatus().name(), summary(p),
+					Set.copyOf(p.getTechnologyIds()), p.acceptsApplications()));
+	}
+
+	private static String summary(Project project) {
+		String text = project.getProblem() != null ? project.getProblem() : project.getDescription();
+		return text == null || text.length() <= 280 ? text : text.substring(0, 280) + "…";
 	}
 
 	@Override

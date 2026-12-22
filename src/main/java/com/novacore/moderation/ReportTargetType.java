@@ -11,6 +11,10 @@ public enum ReportTargetType {
 
 	PROJECT,
 
-	PROFILE
+	PROFILE,
+
+	POST,
+
+	POST_COMMENT
 
 }

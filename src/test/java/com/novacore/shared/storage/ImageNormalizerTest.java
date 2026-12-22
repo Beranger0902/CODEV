@@ -1,4 +1,4 @@
-package com.novacore.profile.application;
+package com.novacore.shared.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +15,11 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
-class AvatarImagesTest {
+class ImageNormalizerTest {
+
+	private static ImageNormalizer.Normalized normalize(byte[] input) {
+		return ImageNormalizer.normalize(input, 512);
+	}
 
 	private static byte[] image(int width, int height, int type, String format) throws IOException {
 		BufferedImage img = new BufferedImage(width, height, type);
@@ -30,16 +34,17 @@ class AvatarImagesTest {
 
 	@Test
 	void largeJpegIsResizedAndStaysJpeg() throws IOException {
-		AvatarImages.Normalized result = AvatarImages.normalize(image(1600, 1200, BufferedImage.TYPE_INT_RGB, "jpeg"));
+		ImageNormalizer.Normalized result = normalize(image(1600, 1200, BufferedImage.TYPE_INT_RGB, "jpeg"));
 		BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result.content()));
 		assertThat(result.extension()).isEqualTo("jpg");
+		assertThat(result.width()).isEqualTo(512);
 		assertThat(decoded.getWidth()).isEqualTo(512);
 		assertThat(decoded.getHeight()).isEqualTo(384);
 	}
 
 	@Test
 	void transparentPngStaysPngAndSmallImagesAreNotEnlarged() throws IOException {
-		AvatarImages.Normalized result = AvatarImages.normalize(image(200, 100, BufferedImage.TYPE_INT_ARGB, "png"));
+		ImageNormalizer.Normalized result = normalize(image(200, 100, BufferedImage.TYPE_INT_ARGB, "png"));
 		BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result.content()));
 		assertThat(result.extension()).isEqualTo("png");
 		assertThat(decoded.getWidth()).isEqualTo(200);
@@ -50,21 +55,21 @@ class AvatarImagesTest {
 	void typeIsCheckedOnContentNotOnName() {
 		byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
 			.getBytes(StandardCharsets.UTF_8);
-		assertThatThrownBy(() -> AvatarImages.normalize(svg)).hasFieldOrPropertyWithValue("code", "UNSUPPORTED_IMAGE");
+		assertThatThrownBy(() -> normalize(svg)).hasFieldOrPropertyWithValue("code", "UNSUPPORTED_IMAGE");
 	}
 
 	@Test
 	void corruptedImageIsRejected() {
 		byte[] fakeJpeg = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x01, 0x02, 0x03, 0x04 };
-		assertThatThrownBy(() -> AvatarImages.normalize(fakeJpeg)).hasFieldOrPropertyWithValue("code", "INVALID_IMAGE");
+		assertThatThrownBy(() -> normalize(fakeJpeg)).hasFieldOrPropertyWithValue("code", "INVALID_IMAGE");
 	}
 
 	@Test
 	void tinyEmptyAndOversizedFilesAreRejected() throws IOException {
-		assertThatThrownBy(() -> AvatarImages.normalize(image(16, 16, BufferedImage.TYPE_INT_RGB, "png")))
+		assertThatThrownBy(() -> normalize(image(16, 16, BufferedImage.TYPE_INT_RGB, "png")))
 			.hasFieldOrPropertyWithValue("code", "IMAGE_TOO_SMALL");
-		assertThatThrownBy(() -> AvatarImages.normalize(new byte[0])).hasFieldOrPropertyWithValue("code", "INVALID_IMAGE");
-		assertThatThrownBy(() -> AvatarImages.normalize(new byte[AvatarImages.MAX_BYTES + 1]))
+		assertThatThrownBy(() -> normalize(new byte[0])).hasFieldOrPropertyWithValue("code", "INVALID_IMAGE");
+		assertThatThrownBy(() -> normalize(new byte[ImageNormalizer.MAX_BYTES + 1]))
 			.hasFieldOrPropertyWithValue("code", "FILE_TOO_LARGE");
 	}
 
