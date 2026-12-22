@@ -21,4 +21,8 @@ public interface OneTimeTokenRepository extends JpaRepository<OneTimeToken, UUID
 			where t.userId = :userId and t.purpose = :purpose and t.usedAt is null""")
 	int invalidateAll(UUID userId, TokenPurpose purpose, Instant now);
 
+	@Modifying
+	@Query("delete from OneTimeToken t where t.userId = :userId")
+	int deleteAllOf(UUID userId);
+
 }

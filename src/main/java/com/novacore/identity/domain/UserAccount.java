@@ -2,6 +2,7 @@ package com.novacore.identity.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -60,6 +61,16 @@ public class UserAccount {
 	private Instant suspendedUntil;
 
 	private String suspensionReason;
+
+	/** Nouvelle adresse en attente de confirmation (lien envoyé à cette adresse). */
+	private String pendingEmail;
+
+	private Instant usernameChangedAt;
+
+	private Instant deactivatedAt;
+
+	/** Date à laquelle le compte sera anonymisé, sauf reconnexion avant. */
+	private Instant deletionScheduledAt;
 
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
@@ -153,6 +164,87 @@ public class UserAccount {
 		return false;
 	}
 
+	public void rename(String displayName) {
+		this.displayName = displayName;
+	}
+
+	public void changeUsername(String username, Instant now) {
+		this.username = username;
+		this.usernameChangedAt = now;
+	}
+
+	public void requestEmailChange(String newEmail) {
+		this.pendingEmail = newEmail;
+	}
+
+	/** Applique l'adresse en attente ; elle a été prouvée par le lien envoyé à cette adresse. */
+	public void confirmEmailChange(Instant now) {
+		if (pendingEmail == null) {
+			throw new IllegalStateException("Aucun changement d'adresse en attente.");
+		}
+		email = pendingEmail;
+		pendingEmail = null;
+		emailVerifiedAt = now;
+	}
+
+	/** Désactivation volontaire : le compte et le profil disparaissent jusqu'à la prochaine connexion. */
+	public void deactivate(Instant now) {
+		if (status != AccountStatus.ACTIVE && status != AccountStatus.DEACTIVATED) {
+			throw new IllegalStateException("Seul un compte actif peut être désactivé.");
+		}
+		if (status == AccountStatus.ACTIVE) {
+			status = AccountStatus.DEACTIVATED;
+			deactivatedAt = now;
+		}
+	}
+
+	/** Demande de suppression : désactivation immédiate, anonymisation à {@code deleteAt} sauf reconnexion. */
+	public void scheduleDeletion(Instant now, Instant deleteAt) {
+		deactivate(now);
+		deletionScheduledAt = deleteAt;
+	}
+
+	/** Reconnexion d'un compte désactivé : il redevient actif et une suppression programmée est annulée. */
+	public void reactivate() {
+		if (status == AccountStatus.DEACTIVATED) {
+			status = AccountStatus.ACTIVE;
+			deactivatedAt = null;
+			deletionScheduledAt = null;
+		}
+	}
+
+	public boolean isDeletionDue(Instant now) {
+		return status == AccountStatus.DEACTIVATED && deletionScheduledAt != null && !deletionScheduledAt.isAfter(now);
+	}
+
+	/**
+	 * Suppression définitive : l'identité est remplacée par des valeurs neutres (contraintes d'unicité
+	 * conservées), le mot de passe devient inutilisable et les rôles particuliers sont retirés.
+	 */
+	public void anonymize(String placeholderEmail, String placeholderUsername, String unusablePasswordHash) {
+		email = placeholderEmail;
+		username = placeholderUsername;
+		displayName = "Compte supprimé";
+		passwordHash = unusablePasswordHash;
+		status = AccountStatus.DELETED;
+		pendingEmail = null;
+		emailVerifiedAt = null;
+		suspendedUntil = null;
+		suspensionReason = null;
+		deletionScheduledAt = null;
+		failedLoginAttempts = 0;
+		lockedUntil = null;
+		roles.clear();
+		roles.add(Role.MEMBER);
+	}
+
+	/** Remplace les rôles globaux ; MEMBER est toujours conservé. */
+	public void replaceRoles(Collection<Role> newRoles) {
+		roles.clear();
+		roles.add(Role.MEMBER);
+		roles.addAll(newRoles);
+	}
+
 	public void changePassword(String newPasswordHash) {
 		passwordHash = newPasswordHash;
 		failedLoginAttempts = 0;
@@ -193,6 +285,22 @@ public class UserAccount {
 
 	public String getSuspensionReason() {
 		return suspensionReason;
+	}
+
+	public String getPendingEmail() {
+		return pendingEmail;
+	}
+
+	public Instant getUsernameChangedAt() {
+		return usernameChangedAt;
+	}
+
+	public Instant getDeactivatedAt() {
+		return deactivatedAt;
+	}
+
+	public Instant getDeletionScheduledAt() {
+		return deletionScheduledAt;
 	}
 
 	public Set<Role> getRoles() {

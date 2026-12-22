@@ -10,7 +10,10 @@ public enum AccountStatus {
 	/** Suspendu par la modération ou l'administration. */
 	SUSPENDED,
 
-	/** Désactivé à la demande de l'utilisateur. */
-	DEACTIVATED
+	/** Désactivé à la demande de l'utilisateur (réactivé en se reconnectant), éventuellement en attente de suppression. */
+	DEACTIVATED,
+
+	/** Supprimé : données personnelles effacées, identité anonymisée ; plus aucune connexion possible. */
+	DELETED
 
 }

@@ -48,6 +48,8 @@ public class AuthenticationService {
 
 	private final AuditLogger audit;
 
+	private final IdentityMails mails;
+
 	private final IdentityProperties identityProperties;
 
 	private final SecurityProperties.Jwt jwtProperties;
@@ -58,13 +60,14 @@ public class AuthenticationService {
 	private final String dummyPasswordHash;
 
 	AuthenticationService(UserAccountRepository users, UserSessionRepository sessions, PasswordEncoder passwordEncoder,
-			AccessTokenIssuer accessTokenIssuer, AuditLogger audit, IdentityProperties identityProperties,
-			SecurityProperties securityProperties, Clock clock) {
+			AccessTokenIssuer accessTokenIssuer, AuditLogger audit, IdentityMails mails,
+			IdentityProperties identityProperties, SecurityProperties securityProperties, Clock clock) {
 		this.users = users;
 		this.sessions = sessions;
 		this.passwordEncoder = passwordEncoder;
 		this.accessTokenIssuer = accessTokenIssuer;
 		this.audit = audit;
+		this.mails = mails;
 		this.identityProperties = identityProperties;
 		this.jwtProperties = securityProperties.jwt();
 		this.clock = clock;
@@ -93,6 +96,16 @@ public class AuthenticationService {
 		if (user.liftExpiredSuspension(now)) {
 			audit.record(user.getId(), "USER_SUSPENSION_EXPIRED", "USER", user.getId(), client);
 		}
+		if (user.getStatus() == AccountStatus.DEACTIVATED) {
+			// Procédure définie : se reconnecter réactive le compte et annule une suppression programmée.
+			boolean deletionCancelled = user.getDeletionScheduledAt() != null;
+			user.reactivate();
+			audit.record(user.getId(), deletionCancelled ? "ACCOUNT_DELETION_CANCELLED" : "ACCOUNT_REACTIVATED",
+					"USER", user.getId(), client);
+			if (deletionCancelled) {
+				mails.deletionCancelled(user);
+			}
+		}
 		switch (user.getStatus()) {
 			case ACTIVE -> {
 			}
@@ -101,7 +114,8 @@ public class AuthenticationService {
 			case SUSPENDED -> throw ApiException.forbidden("ACCOUNT_SUSPENDED", user.getSuspendedUntil() != null
 					? "Ce compte est suspendu jusqu'au " + IdentityMails.formatDate(user.getSuspendedUntil()) + "."
 					: "Ce compte est suspendu.");
-			case DEACTIVATED -> throw ApiException.forbidden("ACCOUNT_DEACTIVATED", "Ce compte est désactivé.");
+			// Un compte désactivé vient d'être réactivé ; un compte supprimé n'a plus d'identifiants valides.
+			case DEACTIVATED, DELETED -> throw invalidCredentials();
 		}
 
 		user.recordSuccessfulLogin();

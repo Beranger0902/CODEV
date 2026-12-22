@@ -2,6 +2,7 @@ package com.novacore.identity.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -99,6 +100,86 @@ class UserAccountTest {
 
 		assertThatThrownBy(() -> pending.suspend(null, "x"))
 			.isInstanceOf(IllegalStateException.class);
+	}
+
+
+	@Test
+	void deactivationIsUndoneByReactivation() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+
+		user.deactivate(now);
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.DEACTIVATED);
+		assertThat(user.getDeactivatedAt()).isEqualTo(now);
+
+		user.reactivate();
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+		assertThat(user.getDeactivatedAt()).isNull();
+	}
+
+	@Test
+	void scheduledDeletionIsDueAfterGracePeriodAndCancelledByReactivation() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+		Instant deleteAt = now.plus(Duration.ofDays(30));
+
+		user.scheduleDeletion(now, deleteAt);
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.DEACTIVATED);
+		assertThat(user.isDeletionDue(deleteAt.minusSeconds(1))).isFalse();
+		assertThat(user.isDeletionDue(deleteAt)).isTrue();
+
+		user.reactivate();
+		assertThat(user.getDeletionScheduledAt()).isNull();
+		assertThat(user.isDeletionDue(deleteAt)).isFalse();
+	}
+
+	@Test
+	void suspendedAccountCannotEscapeByDeactivating() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+		user.suspend(null, "Spam");
+
+		assertThatThrownBy(() -> user.deactivate(now)).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	void anonymizationErasesIdentityAndSpecialRoles() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+		user.replaceRoles(Set.of(Role.MODERATOR));
+
+		user.anonymize("deleted+x@deleted.invalid", "_deleted_abc", "{bcrypt}autre");
+
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.DELETED);
+		assertThat(user.getEmail()).isEqualTo("deleted+x@deleted.invalid");
+		assertThat(user.getUsername()).isEqualTo("_deleted_abc");
+		assertThat(user.getDisplayName()).isEqualTo("Compte supprimé");
+		assertThat(user.getRoles()).containsExactly(Role.MEMBER);
+		assertThat(user.getEmailVerifiedAt()).isNull();
+	}
+
+	@Test
+	void emailChangeAppliesOnlyThePendingAddress() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+		assertThatThrownBy(() -> user.confirmEmailChange(now)).isInstanceOf(IllegalStateException.class);
+
+		user.requestEmailChange("ada@new.example");
+		assertThat(user.getEmail()).isEqualTo("ada@example.com");
+		user.confirmEmailChange(now.plusSeconds(60));
+
+		assertThat(user.getEmail()).isEqualTo("ada@new.example");
+		assertThat(user.getPendingEmail()).isNull();
+		assertThat(user.getEmailVerifiedAt()).isEqualTo(now.plusSeconds(60));
+	}
+
+	@Test
+	void memberRoleIsAlwaysKept() {
+		UserAccount user = newAccount();
+		user.replaceRoles(Set.of(Role.ADMIN));
+		assertThat(user.getRoles()).containsExactlyInAnyOrder(Role.MEMBER, Role.ADMIN);
+		user.replaceRoles(Set.of());
+		assertThat(user.getRoles()).containsExactly(Role.MEMBER);
 	}
 
 }

@@ -7,6 +7,7 @@ import java.util.UUID;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -79,8 +80,55 @@ final class AuthDtos {
 	record MessageResponse(String message) {
 	}
 
+	/**
+	 * @param pendingEmail nouvelle adresse en attente de confirmation, sinon null
+	 * @param usernameChangedAt dernier changement de nom d'utilisateur (un tous les 30 jours au plus)
+	 */
 	record MeResponse(UUID id, String email, String username, String displayName, String status,
-			Set<String> roles, Instant emailVerifiedAt, Instant createdAt) {
+			Set<String> roles, Instant emailVerifiedAt, Instant createdAt, String pendingEmail,
+			Instant usernameChangedAt) {
+	}
+
+	record DisplayNameRequest(
+			@NotBlank(message = "Le nom d'affichage est obligatoire.")
+			@Size(max = 80, message = "Le nom d'affichage est trop long (80 caractères maximum).")
+			String displayName) {
+	}
+
+	record UsernameRequest(
+			@NotBlank(message = "Le nom d'utilisateur est obligatoire.")
+			@Pattern(regexp = "^[A-Za-z0-9][A-Za-z0-9_-]{1,28}[A-Za-z0-9]$",
+					message = "3 à 30 caractères : lettres, chiffres, « _ » ou « - », sans les placer au début ni à la fin.")
+			String username) {
+	}
+
+	record EmailChangeRequest(
+			@NotBlank(message = "La nouvelle adresse est obligatoire.")
+			@Email(message = "L'adresse e-mail est invalide.")
+			@Size(max = 254, message = "L'adresse e-mail est trop longue.")
+			String newEmail,
+			@NotBlank(message = "Le mot de passe actuel est obligatoire.") String currentPassword) {
+	}
+
+	record PasswordConfirmationRequest(
+			@NotBlank(message = "Le mot de passe actuel est obligatoire.") String currentPassword) {
+	}
+
+	record DeletionRequest(
+			@NotBlank(message = "Le mot de passe actuel est obligatoire.") String currentPassword,
+			@NotBlank(message = "Tapez SUPPRIMER pour confirmer.") String confirmation) {
+	}
+
+	record DeletionResponse(String message, Instant deletionScheduledAt) {
+	}
+
+	record RolesRequest(@NotNull(message = "La liste des rôles est obligatoire.") Set<String> roles) {
+	}
+
+	/** Vue d'administration : contient l'adresse e-mail, réservée aux administrateurs. */
+	record AdminUserResponse(UUID id, String email, String username, String displayName, String status,
+			Set<String> roles, Instant emailVerifiedAt, Instant createdAt, Instant suspendedUntil,
+			String suspensionReason, Instant deactivatedAt, Instant deletionScheduledAt) {
 	}
 
 	record SessionResponse(UUID id, String userAgent, String ipAddress, Instant createdAt, Instant lastUsedAt,

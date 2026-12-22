@@ -35,3 +35,6 @@ build/
 ### Secrets ###
 .env
 *.pem
+
+### Sauvegardes locales (scripts/backup-db.sh)
+backups/

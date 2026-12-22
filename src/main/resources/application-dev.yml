@@ -15,6 +15,14 @@ spring:
     port: 1025
 
 novacore:
+  # Plafonds relevés : les scénarios de test créent de nombreux comptes depuis la même machine.
+  rate-limit:
+    global-per-minute: 5000
+    login-per-minute: 500
+    register-per-hour: 500
+    email-per-hour: 200
+    token-per-hour: 500
+    refresh-per-minute: 500
   security:
     jwt:
       secret: ${NOVACORE_JWT_SECRET:dev-only-secret-not-for-production-0123456789}

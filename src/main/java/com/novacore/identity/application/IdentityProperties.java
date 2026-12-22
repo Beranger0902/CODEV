@@ -11,8 +11,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param maxFailedLogins échecs consécutifs avant verrouillage temporaire
  * @param lockDuration durée du verrouillage
  * @param resendCooldown délai minimal entre deux e-mails du même type (anti-spam)
+ * @param usernameChangeCooldown délai minimal entre deux changements de nom d'utilisateur
+ * @param deletionGracePeriod délai entre la demande de suppression et l'anonymisation du compte
  */
 @ConfigurationProperties("novacore.identity")
 public record IdentityProperties(String termsVersion, Duration verificationTokenTtl, Duration passwordResetTokenTtl,
-		int maxFailedLogins, Duration lockDuration, Duration resendCooldown) {
+		int maxFailedLogins, Duration lockDuration, Duration resendCooldown, Duration usernameChangeCooldown,
+		Duration deletionGracePeriod) {
 }

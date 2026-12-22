@@ -1,12 +1,14 @@
 package com.novacore.shared.security;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -15,7 +17,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -50,6 +55,7 @@ class SecurityConfig {
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/projects", "/api/v1/projects/*").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/questions", "/api/v1/questions/**").permitAll()
 				.requestMatchers("/api/v1/moderation/**").hasAnyRole("MODERATOR", "ADMIN")
+				.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
 				.requestMatchers("/error").permitAll()
@@ -63,12 +69,19 @@ class SecurityConfig {
 		return new NimbusJwtEncoder(new ImmutableSecret<>(signingKey(properties)));
 	}
 
+	/**
+	 * Signature, expiration et émetteur, puis les validateurs fournis par les modules (identity vérifie que
+	 * la session du jeton est toujours ouverte) : le socle n'a pas à connaître ces modules.
+	 */
 	@Bean
-	JwtDecoder jwtDecoder(SecurityProperties properties) {
+	JwtDecoder jwtDecoder(SecurityProperties properties, ObjectProvider<OAuth2TokenValidator<Jwt>> moduleValidators) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(signingKey(properties))
 			.macAlgorithm(MacAlgorithm.HS256)
 			.build();
-		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.jwt().issuer()));
+		List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
+		validators.add(JwtValidators.createDefaultWithIssuer(properties.jwt().issuer()));
+		moduleValidators.orderedStream().forEach(validators::add);
+		decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validators));
 		return decoder;
 	}
 

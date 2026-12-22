@@ -27,4 +27,18 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
 			where s.userId = :userId and s.id <> :keptSessionId and s.revokedAt is null""")
 	int revokeAllExcept(UUID userId, UUID keptSessionId, Instant now);
 
+	/**
+	 * Contrôle à chaque requête authentifiée : la session du jeton est-elle toujours ouverte, et le compte
+	 * actif ? C'est ce qui rend immédiats une déconnexion, une suspension ou un retrait de rôle.
+	 */
+	@Query("""
+			select count(s) > 0 from UserSession s, UserAccount u
+			where s.id = :sessionId and u.id = s.userId and s.revokedAt is null and s.expiresAt > :now
+			  and u.status = com.novacore.identity.domain.AccountStatus.ACTIVE""")
+	boolean isUsable(UUID sessionId, Instant now);
+
+	@Modifying
+	@Query("delete from UserSession s where s.userId = :userId")
+	int deleteAllOf(UUID userId);
+
 }

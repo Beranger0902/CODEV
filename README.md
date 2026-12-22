@@ -82,9 +82,30 @@ Hibernate est en `ddl-auto=validate` : **toute modification de schéma passe par
 | PUT | `/api/v1/me/password` | connecté | Changement, révoque les autres sessions |
 | GET | `/api/v1/me/sessions` | connecté | Appareils connectés |
 | DELETE | `/api/v1/me/sessions/{id}` | connecté | Déconnecter un appareil |
+| PUT | `/api/v1/me` | connecté | Nom d'affichage |
+| PUT | `/api/v1/me/username` | connecté | Nom d'utilisateur (un changement tous les 30 jours) |
+| POST | `/api/v1/me/email` | connecté | Nouvelle adresse (mot de passe requis) : lien envoyé à la nouvelle adresse |
+| POST | `/api/v1/auth/email-change/confirm` | public | Confirmation par le lien ; l'ancienne adresse est prévenue |
+| POST | `/api/v1/me/deactivate` | connecté | Désactivation (mot de passe requis) ; se reconnecter réactive |
+| POST | `/api/v1/me/deletion` | connecté | Suppression (mot de passe + `confirmation: "SUPPRIMER"`), effective après 30 jours |
+| GET | `/api/v1/admin/users` · `/{id}` | ADMIN | Recherche de comptes (texte, statut, rôle) |
+| PUT | `/api/v1/admin/users/{id}/roles` | ADMIN | Rôles globaux (`MODERATOR`, `ADMIN` ; `MEMBER` implicite) |
 
 Erreurs : format RFC 9457 avec un champ `code` stable (`INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`,
 `VALIDATION_FAILED` + `errors[]`, etc.).
+
+### Cycle de vie du compte (catalogue §1)
+
+- **Désactivation** : compte et profil masqués, sessions fermées ; la prochaine connexion le réactive.
+- **Suppression** : la demande désactive le compte et programme l'anonymisation **30 jours** plus tard ;
+  se reconnecter avant annule tout (e-mails à chaque étape). À l'échéance, une tâche planifiée
+  remplace l'identité par des valeurs neutres (statut `DELETED`) et publie l'événement `AccountDeleted` :
+  le profil (compétences, liens, portfolio) est effacé ; dans les projets, un projet solo est supprimé et la
+  responsabilité d'un projet partagé passe au mainteneur (sinon au membre) le plus ancien ; ses tâches sont
+  désassignées. Ses questions et réponses publiques restent, signées « Compte supprimé ».
+- Le dernier administrateur actif ne peut ni partir ni perdre son rôle ; personne ne retire son propre rôle d'admin.
+- Les rôles contextuels du catalogue sont portés par leurs modules : responsable de projet (`project`,
+  déjà en place), responsable de communauté et organisation (modules à venir).
 
 ## Choix de sécurité (complément §25)
 
@@ -96,11 +117,16 @@ Erreurs : format RFC 9457 avec un champ `code` stable (`INVALID_CREDENTIALS`, `E
 - E-mails envoyés seulement **après commit** de la transaction.
 - Journal d'audit (`audit_log`) des opérations sensibles, sans secret.
 - Secret JWT obligatoire en variable d'environnement (`NOVACORE_JWT_SECRET`, ≥ 32 octets) ; l'application refuse de démarrer sinon (hors profil dev).
+- **Révocation immédiate** : chaque requête authentifiée vérifie que la session du jeton est ouverte et le
+  compte actif. Déconnexion, changement de mot de passe, suspension, désactivation ou retrait de rôle
+  prennent effet tout de suite (un ajout de rôle, au prochain renouvellement du jeton).
+- **Limitation des tentatives abusives** par adresse IP (réponse 429, `Retry-After`, code `RATE_LIMITED`) :
+  300 requêtes/min sur l'API, 10 connexions/min, 5 inscriptions/h, 5 envois d'e-mail/h, 30 jetons d'e-mail/h,
+  30 renouvellements/min. Réglable sous `novacore.rate-limit` (relevé en dev).
 
 **Limites connues / à faire :**
-- Un jeton d'accès reste valide jusqu'à son expiration (15 min) après révocation de la session.
-- Limitation de débit par IP (Redis + Bucket4j) à ajouter devant `/api/v1/auth/**`.
-- MFA pour les comptes modérateur/administrateur.
+- Compteurs de débit en mémoire : à déplacer dans Redis avant de lancer plusieurs instances.
+- MFA pour les comptes modérateur/administrateur (complément §25).
 - Refresh token en cookie `HttpOnly` pour le client web (aujourd'hui dans le corps JSON, adapté au mobile).
 
 ## Tests
@@ -117,6 +143,20 @@ Erreurs : format RFC 9457 avec un champ `code` stable (`INVALID_CREDENTIALS`, `E
 
 Profil `prod` (`SPRING_PROFILES_ACTIVE=prod`) : variables listées dans `.env.example`.
 Swagger est désactivé, l'API attend un reverse proxy TLS de confiance (`forward-headers-strategy: native`).
+
+### Sauvegardes et restauration
+
+```bash
+scripts/backup-db.sh                      # pg_dump compressé + empreinte SHA-256, rotation 14 jours
+scripts/restore-db.sh backups/novacore-<date>.dump   # restaure dans « novacore_restore_test » et contrôle
+```
+
+- `backup-db.sh` : dossier `BACKUP_DIR`, conservation `BACKUP_RETENTION_DAYS`, chiffrement facultatif pour une
+  clé publique GPG (`BACKUP_GPG_RECIPIENT`, la clé privée reste hors du serveur). À planifier (exemple cron
+  dans le script) et à copier vers un stockage **séparé** de la production.
+- `restore-db.sh` vérifie l'empreinte, déchiffre si besoin, restaure dans une base jetable et affiche la version
+  Flyway et le nombre de comptes. **Tester la restauration régulièrement.** Restaurer sur la base de production
+  exige `RESTORE_FORCE=yes`, application arrêtée.
 
 ## Référentiel (`catalog`)
 
@@ -264,13 +304,10 @@ Règles clés :
 Architecture : les modules de contenu implémentent l'interface `com.novacore.moderation.ReportableContent` ;
 `moderation` ne dépend d'aucun d'eux, et passe par `com.novacore.identity.AccountModeration` pour les comptes.
 
-Limite connue : le jeton d'accès (15 min) d'un compte suspendu reste valable jusqu'à son expiration ;
-les sessions, elles, sont fermées immédiatement.
-
 ## Prochains modules
 
-À choisir parmi les domaines restants du catalogue : articles et tutoriels (§5), communautés (§6),
-tableau de bord et fil d'activité (§3), messagerie (§9)…
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 terminé ; ensuite §2 (photo, formation et
+expériences, export PDF, aperçu visiteur, badges), puis §3 (fil d'actualité et réseau), §4, §6, §7, §8, §9…
 
 ## Licence
 

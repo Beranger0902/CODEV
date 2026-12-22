@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface TaskRepository extends JpaRepository<Task, UUID> {
@@ -17,6 +18,11 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 	long countByProjectIdAndStatus(UUID projectId, TaskStatus status);
 
 	boolean existsByProjectIdAndAssigneeId(UUID projectId, UUID assigneeId);
+
+	/** Compte supprimé : ses tâches redeviennent non assignées. */
+	@Modifying
+	@Query("update Task t set t.assigneeId = null where t.assigneeId = :userId")
+	int unassignAll(UUID userId);
 
 	/** Tâches terminées assignées à un membre, par projet (contributions affichées sur son profil). */
 	@Query("""

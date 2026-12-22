@@ -12,6 +12,8 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
 
 	List<ProjectApplication> findByApplicantIdOrderByCreatedAtDesc(UUID applicantId);
 
+	void deleteByApplicantId(UUID applicantId);
+
 	Optional<ProjectApplication> findByProjectIdAndApplicantIdAndStatus(UUID projectId, UUID applicantId,
 			ApplicationStatus status);
 

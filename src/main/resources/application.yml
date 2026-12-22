@@ -57,5 +57,17 @@ novacore:
     max-failed-logins: 5
     lock-duration: 15m
     resend-cooldown: 2m
+    username-change-cooldown: 30d
+    deletion-grace-period: 30d
+  # Plafonds par adresse IP (voir RateLimitProperties). Derrière un proxy, configurer
+  # server.forward-headers-strategy pour que l'adresse du client soit la bonne.
+  rate-limit:
+    enabled: true
+    global-per-minute: 300
+    login-per-minute: 10
+    register-per-hour: 5
+    email-per-hour: 5
+    token-per-hour: 30
+    refresh-per-minute: 30
   mail:
     from: ${NOVACORE_MAIL_FROM:NovaCore <no-reply@novacore.local>}

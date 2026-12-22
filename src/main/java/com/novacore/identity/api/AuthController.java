@@ -11,6 +11,7 @@ import com.novacore.identity.api.AuthDtos.RegisterRequest;
 import com.novacore.identity.api.AuthDtos.ResetPasswordRequest;
 import com.novacore.identity.api.AuthDtos.TokenRequest;
 import com.novacore.identity.api.AuthDtos.TokenResponse;
+import com.novacore.identity.application.AccountLifecycleService;
 import com.novacore.identity.application.AuthenticationService;
 import com.novacore.identity.application.IssuedTokens;
 import com.novacore.identity.application.PasswordService;
@@ -42,13 +43,16 @@ class AuthController {
 
 	private final PasswordService passwords;
 
+	private final AccountLifecycleService lifecycle;
+
 	private final Clock clock;
 
 	AuthController(RegistrationService registration, AuthenticationService authentication, PasswordService passwords,
-			Clock clock) {
+			AccountLifecycleService lifecycle, Clock clock) {
 		this.registration = registration;
 		this.authentication = authentication;
 		this.passwords = passwords;
+		this.lifecycle = lifecycle;
 		this.clock = clock;
 	}
 
@@ -66,6 +70,13 @@ class AuthController {
 	MessageResponse verifyEmail(@Valid @RequestBody TokenRequest request, HttpServletRequest http) {
 		registration.verifyEmail(request.token(), ClientInfo.from(http));
 		return new MessageResponse("Adresse e-mail confirmée. Vous pouvez vous connecter.");
+	}
+
+	@Operation(summary = "Confirmer une nouvelle adresse e-mail (lien reçu sur cette adresse)")
+	@PostMapping("/email-change/confirm")
+	MessageResponse confirmEmailChange(@Valid @RequestBody TokenRequest request, HttpServletRequest http) {
+		lifecycle.confirmEmailChange(request.token(), ClientInfo.from(http));
+		return new MessageResponse("Nouvelle adresse e-mail confirmée.");
 	}
 
 	@Operation(summary = "Renvoyer l'e-mail de vérification")
