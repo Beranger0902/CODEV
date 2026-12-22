@@ -1,5 +1,6 @@
 package com.novacore.profile.application;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +33,10 @@ public final class ProfileInputs {
 	}
 
 	public record LinksUpdate(List<LinkInput> links) {
+	}
+
+	public record PortfolioInput(String title, String kind, String description, String role, String repoUrl,
+			String demoUrl, LocalDate startedOn, LocalDate endedOn, List<UUID> technologyIds, UUID codevProjectId) {
 	}
 
 }

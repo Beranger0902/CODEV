@@ -21,12 +21,14 @@ import com.novacore.profile.application.ProfileViews.ProfileDetail;
 import com.novacore.profile.domain.Availability;
 import com.novacore.profile.domain.ExperienceLevel;
 import com.novacore.profile.domain.LinkType;
+import com.novacore.profile.domain.PortfolioItemRepository;
 import com.novacore.profile.domain.Profile;
 import com.novacore.profile.domain.ProfileLink;
 import com.novacore.profile.domain.ProfileRepository;
 import com.novacore.profile.domain.ProfileSkill;
 import com.novacore.profile.domain.SkillLevel;
 import com.novacore.profile.domain.Visibility;
+import com.novacore.project.Projects;
 import com.novacore.shared.error.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,12 +50,19 @@ public class ProfileService {
 
 	private final Accounts accounts;
 
+	private final PortfolioItemRepository portfolio;
+
+	private final Projects projects;
+
 	private final ProfileAssembler assembler;
 
-	ProfileService(ProfileRepository profiles, Catalog catalog, Accounts accounts, ProfileAssembler assembler) {
+	ProfileService(ProfileRepository profiles, Catalog catalog, Accounts accounts, PortfolioItemRepository portfolio,
+			Projects projects, ProfileAssembler assembler) {
 		this.profiles = profiles;
 		this.catalog = catalog;
 		this.accounts = accounts;
+		this.portfolio = portfolio;
+		this.projects = projects;
 		this.assembler = assembler;
 	}
 
@@ -151,7 +160,7 @@ public class ProfileService {
 			// On ne révèle pas l'existence d'un profil masqué.
 			throw ApiException.notFound("PROFILE_NOT_FOUND", "Profil introuvable.");
 		}
-		return assembler.toDetail(profile, account, own);
+		return toDetail(profile, account, viewerId, own);
 	}
 
 	private Profile getOrCreate(UUID userId) {
@@ -161,7 +170,13 @@ public class ProfileService {
 	private ProfileDetail detail(Profile profile, UUID viewerId, boolean own) {
 		AccountSummary account = accounts.findById(profile.getUserId())
 			.orElseThrow(() -> ApiException.notFound("PROFILE_NOT_FOUND", "Compte introuvable."));
-		return assembler.toDetail(profile, account, own);
+		return toDetail(profile, account, viewerId, own);
+	}
+
+	private ProfileDetail toDetail(Profile profile, AccountSummary account, UUID viewerId, boolean own) {
+		return assembler.toDetail(profile, account,
+				portfolio.findByProfileIdOrderByDisplayOrderAscCreatedAtAsc(profile.getId()),
+				projects.contributionsOf(profile.getUserId(), viewerId), own);
 	}
 
 	private static boolean isValidUrl(String url) {

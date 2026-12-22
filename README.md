@@ -146,6 +146,26 @@ Identité professionnelle, compétences déclarées (référentiel `catalog`), d
 Règles : un profil masqué renvoie 404 à un spectateur non autorisé (ne révèle pas son existence) ;
 la localisation est masquable indépendamment ; les compétences et domaines inconnus sont rejetés.
 
+### Portfolio et contributions CODEV
+
+Le profil (personnel comme public) inclut deux sections : `portfolio`, les réalisations choisies par le
+membre, et `contributions`, ses projets CODEV tirés de l'équipe des projets (rôle, tâches terminées).
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/me/profile/portfolio` | connecté — ses réalisations, dans l'ordre d'affichage |
+| POST | `/api/v1/me/profile/portfolio` | connecté — 20 réalisations au plus |
+| PUT/DELETE | `/api/v1/me/profile/portfolio/{itemId}` | titulaire (404 pour la réalisation d'un autre) |
+| PUT | `/api/v1/me/profile/portfolio/order` | titulaire — `itemIds` cite chaque réalisation une fois |
+
+Détails : type `PERSONAL`/`ACADEMIC`/`PROFESSIONAL`/`OPEN_SOURCE`/`HACKATHON` ; 10 technologies du
+référentiel au plus ; liens limités à http(s) ; pas de date future, fin postérieure au début, fin absente =
+« en cours ». Une réalisation peut être **rattachée à un projet CODEV** dont on est membre (une fois par
+portfolio) : elle est alors `verified`, statut recalculé à chaque lecture (perdu si l'on quitte l'équipe).
+Les contributions et projets rattachés respectent la visibilité du projet pour le spectateur ; les
+brouillons ne sont montrés qu'aux membres. Le module `profile` interroge `project` via l'interface
+publique `com.novacore.project.Projects`.
+
 ## Projets collaboratifs (`project`, partie 1)
 
 Fiches projet, rôles recherchés, candidatures et équipe. Permissions **contextuelles** (rôle dans le
@@ -213,8 +233,7 @@ fermetures, réouvertures, suppressions et choix de solution sont audités.
 
 ## Prochains modules
 
-Portfolio projets → `moderation` (signalements, file de modération ; le module `qa` expose déjà les
-actions de modérateur).
+`moderation` (signalements, file de modération ; le module `qa` expose déjà les actions de modérateur).
 
 ## Licence
 

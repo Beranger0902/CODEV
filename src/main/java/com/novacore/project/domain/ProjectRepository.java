@@ -1,5 +1,6 @@
 package com.novacore.project.domain;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -26,5 +27,8 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 
 	@Query("select p from Project p join p.members m where m.userId = :userId")
 	Page<Project> findByMember(UUID userId, Pageable pageable);
+
+	@Query("select p from Project p join p.members m where m.userId = :userId")
+	List<Project> findAllByMember(UUID userId);
 
 }

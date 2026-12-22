@@ -1,5 +1,6 @@
 package com.novacore.profile.api;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -47,6 +48,23 @@ final class ProfileDtos {
 	}
 
 	record LinksRequest(@Valid List<LinkRequest> links) {
+	}
+
+	record PortfolioItemRequest(
+			@NotBlank(message = "Le titre est obligatoire.")
+			@Size(min = 3, max = 100, message = "Le titre doit faire entre 3 et 100 caractères.") String title,
+			@NotBlank(message = "Le type de réalisation est obligatoire.") String kind,
+			@Size(max = 2000, message = "La description est trop longue (2000 caractères maximum).") String description,
+			@Size(max = 100, message = "Le rôle est trop long (100 caractères maximum).") String role,
+			@Size(max = 300) String repoUrl,
+			@Size(max = 300) String demoUrl,
+			LocalDate startedOn,
+			LocalDate endedOn,
+			@Size(max = 10, message = "Pas plus de 10 technologies par réalisation.") List<UUID> technologyIds,
+			UUID codevProjectId) {
+	}
+
+	record PortfolioOrderRequest(@NotNull(message = "La liste ordonnée est obligatoire.") List<UUID> itemIds) {
 	}
 
 }
