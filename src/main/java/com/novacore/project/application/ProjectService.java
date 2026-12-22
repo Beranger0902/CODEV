@@ -71,7 +71,7 @@ public class ProjectService {
 			Pageable pageable) {
 		ProjectStatus parsedStatus = StringUtils.hasText(status)
 				? parse(ProjectStatus.class, status, "INVALID_STATUS") : null;
-		String term = StringUtils.hasText(search) ? search.trim() : null;
+		String term = StringUtils.hasText(search) ? search.trim() : "";
 		return projects.discover(parsedStatus, domainId, technologyId, term, pageable).map(assembler::toSummary);
 	}
 

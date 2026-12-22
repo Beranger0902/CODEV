@@ -11,7 +11,8 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 
 	/**
 	 * Projets publics pour la découverte, avec filtres optionnels (statut, domaine, technologie, texte).
-	 * Un paramètre nul désactive le filtre correspondant.
+	 * Un paramètre nul désactive le filtre correspondant ; pour le texte, c'est la chaîne vide
+	 * (un null serait typé {@code bytea} par PostgreSQL dans {@code lower()}).
 	 */
 	@Query("""
 			select distinct p from Project p
@@ -19,7 +20,7 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 			  and (:status is null or p.status = :status)
 			  and (:domainId is null or :domainId member of p.domainIds)
 			  and (:technologyId is null or :technologyId member of p.technologyIds)
-			  and (:term is null or lower(p.name) like lower(concat('%', :term, '%'))
+			  and (:term = '' or lower(p.name) like lower(concat('%', :term, '%'))
 			       or lower(p.description) like lower(concat('%', :term, '%')))""")
 	Page<Project> discover(ProjectStatus status, UUID domainId, UUID technologyId, String term, Pageable pageable);
 
