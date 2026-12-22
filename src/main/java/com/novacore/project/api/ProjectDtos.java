@@ -38,7 +38,7 @@ final class ProjectDtos {
 			@Size(max = 1000) String description, @Positive Integer headcount, List<UUID> requiredTechnologyIds) {
 	}
 
-	record RolesRequest(@Valid List<RoleRequest> roles) {
+	record RolesRequest(List<@Valid RoleRequest> roles) {
 	}
 
 	record ApplyRequest(UUID roleId, @Size(max = 1000) String message) {

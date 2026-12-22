@@ -38,3 +38,6 @@ build/
 
 ### Sauvegardes locales (scripts/backup-db.sh)
 backups/
+
+### Fichiers téléversés en local (novacore.storage.local-dir)
+data/

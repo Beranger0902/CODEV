@@ -53,7 +53,7 @@ com.novacore
 │   ├── application/   Cas d'usage, règles, émission des jetons
 │   └── domain/        Entités JPA + repositories
 ├── catalog/         Référentiel technologies + domaines (API publique : Catalog)
-├── profile/         Profil développeur, compétences, domaines, liens, visibilité
+├── profile/         Profil développeur, compétences, parcours, photo, portfolio, badges, visibilité
 ├── project/         Projets, candidatures, membres (p.1) + tâches, jalons, Kanban (p.2)
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
@@ -187,6 +187,34 @@ Identité professionnelle, compétences déclarées (référentiel `catalog`), d
 Règles : un profil masqué renvoie 404 à un spectateur non autorisé (ne révèle pas son existence) ;
 la localisation est masquable indépendamment ; les compétences et domaines inconnus sont rejetés.
 
+### Photo, parcours, badges, aperçu et export (catalogue §2)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| PUT/DELETE | `/api/v1/me/profile/avatar` | connecté — photo JPEG ou PNG (multipart `file`, 2 Mo maximum) |
+| GET | `/api/v1/profiles/{username}/avatar` | public — mêmes règles de visibilité que le profil |
+| PUT | `/api/v1/me/profile/experiences` · `/education` · `/certifications` | connecté — remplace la liste, dans l'ordre fourni |
+| GET | `/api/v1/badges` | public — badges communautaires et leurs critères |
+| GET | `/api/v1/me/profile/preview?viewer=ANONYMOUS\|MEMBER` | connecté — son profil tel que ce visiteur le voit |
+| GET | `/api/v1/me/profile/export` | connecté — profil complet en fichier JSON |
+| GET | `/api/v1/profiles/{username}/print` | public — page HTML imprimable (ou enregistrable en PDF par le navigateur) |
+
+- **Quatre natures d'information**, distinguées dans la réponse et sur la page imprimable : compétences
+  **déclarées** (`skills`), contributions **vérifiées** par la plateforme (`contributions`), **badges**
+  communautaires attribués automatiquement selon des critères publics (`badges`), certifications
+  **déclarées** et non vérifiées (`certifications`, `verified: false`, avec l'identifiant et le lien de
+  l'organisme pour contrôle).
+- **Photo** : type reconnu aux premiers octets (jamais au nom), dimensions contrôlées avant décodage,
+  image redessinée et réencodée (métadonnées comme la position GPS supprimées), réduite à 512 px ; PNG si
+  transparente, sinon JPEG. Stockée hors de la base via `com.novacore.shared.storage.MediaStorage`
+  (disque local `novacore.storage.local-dir`, stockage objet S3 à brancher en production) ; l'ancienne
+  photo est effacée après validation de la transaction.
+- **Parcours** : expériences (date de début obligatoire, fin absente = poste actuel), formation,
+  certifications (expiration calculée) ; pas de date future ; liens limités à http(s).
+- **Page imprimable** : tout contenu du membre est échappé, et la page est servie avec une politique de
+  sécurité qui interdit tout script.
+- La suppression d'un compte efface aussi photo, parcours et certifications.
+
 ### Portfolio et contributions CODEV
 
 Le profil (personnel comme public) inclut deux sections : `portfolio`, les réalisations choisies par le
@@ -306,8 +334,8 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 terminé ; ensuite §2 (photo, formation et
-expériences, export PDF, aperçu visiteur, badges), puis §3 (fil d'actualité et réseau), §4, §6, §7, §8, §9…
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 et §2 terminés ; ensuite §3 (tableau de bord,
+fil d'actualité et réseau), puis §4, §6, §7, §8, §9…
 
 ## Licence
 

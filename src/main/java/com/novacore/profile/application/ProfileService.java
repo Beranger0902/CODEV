@@ -18,17 +18,16 @@ import com.novacore.profile.application.ProfileInputs.SkillInput;
 import com.novacore.profile.application.ProfileInputs.SkillsUpdate;
 import com.novacore.profile.application.ProfileInputs.VisibilityUpdate;
 import com.novacore.profile.application.ProfileViews.ProfileDetail;
+import com.novacore.profile.application.ProfileViews.ProfilePreview;
 import com.novacore.profile.domain.Availability;
 import com.novacore.profile.domain.ExperienceLevel;
 import com.novacore.profile.domain.LinkType;
-import com.novacore.profile.domain.PortfolioItemRepository;
 import com.novacore.profile.domain.Profile;
 import com.novacore.profile.domain.ProfileLink;
 import com.novacore.profile.domain.ProfileRepository;
 import com.novacore.profile.domain.ProfileSkill;
 import com.novacore.profile.domain.SkillLevel;
 import com.novacore.profile.domain.Visibility;
-import com.novacore.project.Projects;
 import com.novacore.shared.error.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,19 +49,16 @@ public class ProfileService {
 
 	private final Accounts accounts;
 
-	private final PortfolioItemRepository portfolio;
-
-	private final Projects projects;
+	private final ProfileSections sections;
 
 	private final ProfileAssembler assembler;
 
-	ProfileService(ProfileRepository profiles, Catalog catalog, Accounts accounts, PortfolioItemRepository portfolio,
-			Projects projects, ProfileAssembler assembler) {
+	ProfileService(ProfileRepository profiles, Catalog catalog, Accounts accounts, ProfileSections sections,
+			ProfileAssembler assembler) {
 		this.profiles = profiles;
 		this.catalog = catalog;
 		this.accounts = accounts;
-		this.portfolio = portfolio;
-		this.projects = projects;
+		this.sections = sections;
 		this.assembler = assembler;
 	}
 
@@ -147,6 +143,27 @@ public class ProfileService {
 		return detail(profile, userId, true);
 	}
 
+	/**
+	 * Aperçu de son propre profil tel que le verrait un visiteur anonyme ({@code ANONYMOUS}) ou un membre
+	 * connecté qui ne partage aucun projet avec lui ({@code MEMBER}).
+	 */
+	@Transactional(readOnly = true)
+	public ProfilePreview preview(UUID userId, String viewer) {
+		String type = viewer == null ? "ANONYMOUS" : viewer.trim().toUpperCase(Locale.ROOT);
+		UUID simulatedViewer = switch (type) {
+			case "ANONYMOUS" -> null;
+			case "MEMBER" -> UUID.randomUUID();
+			default -> throw ApiException.badRequest("INVALID_VIEWER", "Aperçu possible en ANONYMOUS ou MEMBER.");
+		};
+		Profile profile = profiles.findByUserId(userId).orElseGet(() -> Profile.createFor(userId));
+		if (!profile.isVisibleTo(simulatedViewer)) {
+			return new ProfilePreview(type, false, null);
+		}
+		AccountSummary account = accounts.findById(userId)
+			.orElseThrow(() -> ApiException.notFound("PROFILE_NOT_FOUND", "Compte introuvable."));
+		return new ProfilePreview(type, true, toDetail(profile, account, simulatedViewer, false));
+	}
+
 	/** Profil public d'un membre par nom d'utilisateur, en respectant sa visibilité. */
 	@Transactional(readOnly = true)
 	public ProfileDetail getPublic(String username, UUID viewerId) {
@@ -174,9 +191,7 @@ public class ProfileService {
 	}
 
 	private ProfileDetail toDetail(Profile profile, AccountSummary account, UUID viewerId, boolean own) {
-		return assembler.toDetail(profile, account,
-				portfolio.findByProfileIdOrderByDisplayOrderAscCreatedAtAsc(profile.getId()),
-				projects.contributionsOf(profile.getUserId(), viewerId), own);
+		return assembler.toDetail(profile, account, sections.load(profile, viewerId), own);
 	}
 
 	private static boolean isValidUrl(String url) {

@@ -1,5 +1,6 @@
 package com.novacore.profile.application;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,13 +15,20 @@ import com.novacore.catalog.Catalog;
 import com.novacore.catalog.DomainView;
 import com.novacore.catalog.TechnologyView;
 import com.novacore.identity.AccountSummary;
+import com.novacore.profile.application.ProfileSections.Sections;
+import com.novacore.profile.application.ProfileViews.CertificationView;
 import com.novacore.profile.application.ProfileViews.CodevProjectRef;
 import com.novacore.profile.application.ProfileViews.ContributionView;
+import com.novacore.profile.application.ProfileViews.EducationView;
+import com.novacore.profile.application.ProfileViews.ExperienceView;
 import com.novacore.profile.application.ProfileViews.LinkView;
 import com.novacore.profile.application.ProfileViews.Location;
 import com.novacore.profile.application.ProfileViews.PortfolioItemView;
 import com.novacore.profile.application.ProfileViews.ProfileDetail;
 import com.novacore.profile.application.ProfileViews.SkillView;
+import com.novacore.profile.domain.Certification;
+import com.novacore.profile.domain.Education;
+import com.novacore.profile.domain.Experience;
 import com.novacore.profile.domain.PortfolioItem;
 import com.novacore.profile.domain.Profile;
 import com.novacore.project.ProjectContribution;
@@ -39,8 +47,9 @@ class ProfileAssembler {
 		this.catalog = catalog;
 	}
 
-	ProfileDetail toDetail(Profile profile, AccountSummary account, List<PortfolioItem> items,
-			List<ProjectContribution> contributions, boolean own) {
+	ProfileDetail toDetail(Profile profile, AccountSummary account, Sections sections, boolean own) {
+		List<PortfolioItem> items = sections.portfolio();
+		List<ProjectContribution> contributions = sections.visibleContributions();
 		Set<UUID> techIds = new LinkedHashSet<>();
 		profile.getSkills().forEach(skill -> techIds.add(skill.getTechnologyId()));
 		Map<UUID, TechnologyView> techById = technologies(techIds, items, contributions);
@@ -65,11 +74,41 @@ class ProfileAssembler {
 		Location location = (own || profile.isLocationVisible())
 				? new Location(profile.getCountryCode(), profile.getCity(), profile.getTimezone()) : null;
 
-		return new ProfileDetail(profile.getUserId(), account.username(), account.displayName(), profile.getHeadline(),
-				profile.getBio(), location, name(profile.getExperienceLevel()), profile.getAvailability().name(),
-				profile.isOpenToMentoring(), profile.getLearningGoals(), profile.getCollaborationPreferences(),
-				profile.getVisibility().name(), profile.isLocationVisible(), skills, domains, links,
-				portfolio(items, contributions, techById), contributions(contributions, techById), own);
+		return new ProfileDetail(profile.getUserId(), account.username(), account.displayName(),
+				avatarUrl(account.username(), profile), profile.getHeadline(), profile.getBio(), location,
+				name(profile.getExperienceLevel()), profile.getAvailability().name(), profile.isOpenToMentoring(),
+				profile.getLearningGoals(), profile.getCollaborationPreferences(), profile.getVisibility().name(),
+				profile.isLocationVisible(), skills, domains, links, experiences(sections.experiences()),
+				education(sections.education()), certifications(sections.certifications(), sections.today()),
+				portfolio(items, contributions, techById), contributions(contributions, techById),
+				Badges.earned(sections.qaStats(), sections.allContributions()), own);
+	}
+
+	/** Adresse relative ; le paramètre de version invalide les caches quand la photo change. */
+	static String avatarUrl(String username, Profile profile) {
+		return profile.getAvatarUpdatedAt() == null ? null
+				: "/api/v1/profiles/" + username + "/avatar?v=" + profile.getAvatarUpdatedAt().getEpochSecond();
+	}
+
+	static List<EducationView> education(List<Education> items) {
+		return items.stream()
+			.map(e -> new EducationView(e.getId(), e.getSchool(), e.getDegree(), e.getFieldOfStudy(), e.getStartedOn(),
+					e.getEndedOn(), e.getStartedOn() != null && e.getEndedOn() == null, e.getDescription()))
+			.toList();
+	}
+
+	static List<ExperienceView> experiences(List<Experience> items) {
+		return items.stream()
+			.map(e -> new ExperienceView(e.getId(), e.getTitle(), e.getOrganization(), e.getLocation(),
+					e.getEmploymentType().name(), e.getStartedOn(), e.getEndedOn(), e.isCurrent(), e.getDescription()))
+			.toList();
+	}
+
+	static List<CertificationView> certifications(List<Certification> items, LocalDate today) {
+		return items.stream()
+			.map(c -> new CertificationView(c.getId(), c.getName(), c.getIssuer(), c.getIssuedOn(), c.getExpiresOn(),
+					c.isExpired(today), c.getCredentialId(), c.getCredentialUrl(), false))
+			.toList();
 	}
 
 	List<PortfolioItemView> portfolio(List<PortfolioItem> items, List<ProjectContribution> contributions) {

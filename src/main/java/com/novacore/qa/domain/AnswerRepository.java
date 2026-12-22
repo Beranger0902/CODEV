@@ -12,6 +12,11 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface AnswerRepository extends JpaRepository<Answer, UUID> {
 
+	long countByAuthorId(UUID authorId);
+
+	long countByAuthorIdAndAcceptedTrue(UUID authorId);
+
+
 	List<Answer> findByQuestionId(UUID questionId);
 
 	Optional<Answer> findByQuestionIdAndAcceptedTrue(UUID questionId);

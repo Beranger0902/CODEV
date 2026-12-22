@@ -36,7 +36,7 @@ final class ProfileDtos {
 			@NotBlank(message = "Le niveau est obligatoire.") String level) {
 	}
 
-	record SkillsRequest(@Valid List<SkillRequest> skills) {
+	record SkillsRequest(List<@Valid SkillRequest> skills) {
 	}
 
 	record DomainsRequest(List<UUID> domainIds) {
@@ -47,7 +47,7 @@ final class ProfileDtos {
 			@PositiveOrZero int displayOrder) {
 	}
 
-	record LinksRequest(@Valid List<LinkRequest> links) {
+	record LinksRequest(List<@Valid LinkRequest> links) {
 	}
 
 	record PortfolioItemRequest(
@@ -65,6 +65,49 @@ final class ProfileDtos {
 	}
 
 	record PortfolioOrderRequest(@NotNull(message = "La liste ordonnée est obligatoire.") List<UUID> itemIds) {
+	}
+
+	record EducationRequest(
+			@NotBlank(message = "L'établissement est obligatoire.") @Size(max = 120) String school,
+			@Size(max = 120) String degree,
+			@Size(max = 120) String fieldOfStudy,
+			LocalDate startedOn,
+			LocalDate endedOn,
+			@Size(max = 1000) String description) {
+	}
+
+	record EducationListRequest(
+			@Size(max = 20, message = "Pas plus de 20 formations.") List<@Valid EducationRequest> education) {
+	}
+
+	record ExperienceRequest(
+			@NotBlank(message = "L'intitulé du poste est obligatoire.") @Size(max = 120) String title,
+			@NotBlank(message = "L'organisation est obligatoire.") @Size(max = 120) String organization,
+			@Size(max = 120) String location,
+			String employmentType,
+			@NotNull(message = "La date de début est obligatoire.") LocalDate startedOn,
+			LocalDate endedOn,
+			@Size(max = 2000) String description) {
+	}
+
+	record ExperienceListRequest(
+			@Size(max = 30, message = "Pas plus de 30 expériences.") List<@Valid ExperienceRequest> experiences) {
+	}
+
+	record CertificationRequest(
+			@NotBlank(message = "Le nom de la certification est obligatoire.") @Size(max = 150) String name,
+			@NotBlank(message = "L'organisme est obligatoire.") @Size(max = 120) String issuer,
+			LocalDate issuedOn,
+			LocalDate expiresOn,
+			@Size(max = 100) String credentialId,
+			@Size(max = 300) String credentialUrl) {
+	}
+
+	record CertificationListRequest(
+			@Size(max = 30, message = "Pas plus de 30 certifications.") List<@Valid CertificationRequest> certifications) {
+	}
+
+	record AvatarResponse(String avatarUrl) {
 	}
 
 }

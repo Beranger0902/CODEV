@@ -6,7 +6,8 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Compte supprimé : le profil et tout ce qui en dépend (compétences, liens, portfolio) sont effacés.
+ * Compte supprimé : le profil et tout ce qui en dépend (compétences, liens, parcours, portfolio, photo)
+ * sont effacés.
  * L'écoute est rejouée par le registre d'événements en cas d'échec.
  */
 @Component
@@ -14,14 +15,21 @@ class ProfileAccountCleanup {
 
 	private final ProfileRepository profiles;
 
-	ProfileAccountCleanup(ProfileRepository profiles) {
+	private final AvatarService avatars;
+
+	ProfileAccountCleanup(ProfileRepository profiles, AvatarService avatars) {
 		this.profiles = profiles;
+		this.avatars = avatars;
 	}
 
 	@ApplicationModuleListener
 	void on(AccountDeleted event) {
-		// Les réalisations du portfolio partent avec le profil (clé étrangère en cascade).
-		profiles.findByUserId(event.userId()).ifPresent(profiles::delete);
+		// Portfolio, formation, expériences et certifications partent avec le profil (clés étrangères en
+		// cascade) ; la photo est retirée du stockage une fois la suppression validée.
+		profiles.findByUserId(event.userId()).ifPresent(profile -> {
+			avatars.deleteFor(profile);
+			profiles.delete(profile);
+		});
 	}
 
 }

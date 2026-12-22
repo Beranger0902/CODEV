@@ -13,6 +13,9 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface QuestionRepository extends JpaRepository<Question, UUID> {
 
+	long countByAuthorId(UUID authorId);
+
+
 	/**
 	 * Recherche avec filtres optionnels (statut, technologie, mot-clé, sans réponse, texte).
 	 * Un paramètre nul désactive le filtre correspondant ; pour le texte, c'est la chaîne vide

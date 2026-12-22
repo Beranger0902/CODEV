@@ -52,6 +52,7 @@ class SecurityConfig {
 				.requestMatchers("/api/v1/auth/**").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/catalog/**").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/profiles/**").permitAll()
+				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/badges").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/projects", "/api/v1/projects/*").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/questions", "/api/v1/questions/**").permitAll()
 				.requestMatchers("/api/v1/moderation/**").hasAnyRole("MODERATOR", "ADMIN")

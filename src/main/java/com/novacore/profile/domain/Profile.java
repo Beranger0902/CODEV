@@ -72,6 +72,11 @@ public class Profile {
 	@Column(nullable = false)
 	private boolean locationVisible = true;
 
+	/** Photo facultative : clé dans le stockage de fichiers. */
+	private String avatarKey;
+
+	private Instant avatarUpdatedAt;
+
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "profile_skills", joinColumns = @JoinColumn(name = "profile_id"))
 	private Set<ProfileSkill> skills = new LinkedHashSet<>();
@@ -143,6 +148,22 @@ public class Profile {
 		links.addAll(newLinks);
 	}
 
+	/** Remplace la photo ; renvoie la clé de l'ancienne (à supprimer du stockage) ou null. */
+	public String replaceAvatar(String key, Instant now) {
+		String previous = avatarKey;
+		avatarKey = key;
+		avatarUpdatedAt = now;
+		return previous;
+	}
+
+	/** Retire la photo ; renvoie sa clé ou null. */
+	public String removeAvatar() {
+		String previous = avatarKey;
+		avatarKey = null;
+		avatarUpdatedAt = null;
+		return previous;
+	}
+
 	public boolean isVisibleTo(UUID viewerId) {
 		return switch (visibility) {
 			case PUBLIC -> true;
@@ -205,6 +226,14 @@ public class Profile {
 
 	public boolean isLocationVisible() {
 		return locationVisible;
+	}
+
+	public String getAvatarKey() {
+		return avatarKey;
+	}
+
+	public Instant getAvatarUpdatedAt() {
+		return avatarUpdatedAt;
 	}
 
 	public Set<ProfileSkill> getSkills() {

@@ -39,4 +39,16 @@ public final class ProfileInputs {
 			String demoUrl, LocalDate startedOn, LocalDate endedOn, List<UUID> technologyIds, UUID codevProjectId) {
 	}
 
+	public record EducationInput(String school, String degree, String fieldOfStudy, LocalDate startedOn,
+			LocalDate endedOn, String description) {
+	}
+
+	public record ExperienceInput(String title, String organization, String location, String employmentType,
+			LocalDate startedOn, LocalDate endedOn, String description) {
+	}
+
+	public record CertificationInput(String name, String issuer, LocalDate issuedOn, LocalDate expiresOn,
+			String credentialId, String credentialUrl) {
+	}
+
 }
