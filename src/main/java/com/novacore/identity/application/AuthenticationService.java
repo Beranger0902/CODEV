@@ -90,12 +90,17 @@ public class AuthenticationService {
 			throw invalidCredentials();
 		}
 
+		if (user.liftExpiredSuspension(now)) {
+			audit.record(user.getId(), "USER_SUSPENSION_EXPIRED", "USER", user.getId(), client);
+		}
 		switch (user.getStatus()) {
 			case ACTIVE -> {
 			}
 			case PENDING_VERIFICATION -> throw ApiException.forbidden("EMAIL_NOT_VERIFIED",
 					"Confirmez votre adresse e-mail avant de vous connecter.");
-			case SUSPENDED -> throw ApiException.forbidden("ACCOUNT_SUSPENDED", "Ce compte est suspendu.");
+			case SUSPENDED -> throw ApiException.forbidden("ACCOUNT_SUSPENDED", user.getSuspendedUntil() != null
+					? "Ce compte est suspendu jusqu'au " + IdentityMails.formatDate(user.getSuspendedUntil()) + "."
+					: "Ce compte est suspendu.");
 			case DEACTIVATED -> throw ApiException.forbidden("ACCOUNT_DEACTIVATED", "Ce compte est désactivé.");
 		}
 

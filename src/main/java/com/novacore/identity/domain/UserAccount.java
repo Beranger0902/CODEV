@@ -56,6 +56,11 @@ public class UserAccount {
 
 	private Instant lockedUntil;
 
+	/** Fin d'une suspension temporaire ; null pour une suspension sans échéance (ou pas de suspension). */
+	private Instant suspendedUntil;
+
+	private String suspensionReason;
+
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
 	@Enumerated(EnumType.STRING)
@@ -118,6 +123,36 @@ public class UserAccount {
 		lockedUntil = null;
 	}
 
+	/**
+	 * Suspend le compte (ou remplace une suspension en cours). {@code until} null = sans échéance,
+	 * jusqu'à réintégration. Seul un compte actif ou déjà suspendu peut l'être.
+	 */
+	public void suspend(Instant until, String reason) {
+		if (status != AccountStatus.ACTIVE && status != AccountStatus.SUSPENDED) {
+			throw new IllegalStateException("Seul un compte actif peut être suspendu.");
+		}
+		status = AccountStatus.SUSPENDED;
+		suspendedUntil = until;
+		suspensionReason = reason;
+	}
+
+	public void reinstate() {
+		if (status == AccountStatus.SUSPENDED) {
+			status = AccountStatus.ACTIVE;
+			suspendedUntil = null;
+			suspensionReason = null;
+		}
+	}
+
+	/** Lève une suspension temporaire arrivée à échéance ; renvoie true si le compte redevient actif. */
+	public boolean liftExpiredSuspension(Instant now) {
+		if (status == AccountStatus.SUSPENDED && suspendedUntil != null && !suspendedUntil.isAfter(now)) {
+			reinstate();
+			return true;
+		}
+		return false;
+	}
+
 	public void changePassword(String newPasswordHash) {
 		passwordHash = newPasswordHash;
 		failedLoginAttempts = 0;
@@ -150,6 +185,14 @@ public class UserAccount {
 
 	public Instant getEmailVerifiedAt() {
 		return emailVerifiedAt;
+	}
+
+	public Instant getSuspendedUntil() {
+		return suspendedUntil;
+	}
+
+	public String getSuspensionReason() {
+		return suspensionReason;
 	}
 
 	public Set<Role> getRoles() {

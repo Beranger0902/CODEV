@@ -6,6 +6,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UserAccountTest {
 
@@ -60,6 +61,44 @@ class UserAccountTest {
 		user.recordFailedLogin(now, 5, lock);
 
 		assertThat(user.isLocked(now)).isFalse();
+	}
+
+
+	@Test
+	void temporarySuspensionEndsByItself() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+		Instant until = now.plus(Duration.ofDays(7));
+
+		user.suspend(until, "Spam répété");
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.SUSPENDED);
+		assertThat(user.liftExpiredSuspension(now.plus(Duration.ofDays(6)))).isFalse();
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.SUSPENDED);
+
+		assertThat(user.liftExpiredSuspension(until)).isTrue();
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+		assertThat(user.getSuspendedUntil()).isNull();
+		assertThat(user.getSuspensionReason()).isNull();
+	}
+
+	@Test
+	void indefiniteSuspensionNeedsReinstatement() {
+		UserAccount user = newAccount();
+		user.verifyEmail(now);
+
+		user.suspend(null, "Usurpation d'identité");
+		assertThat(user.liftExpiredSuspension(now.plus(Duration.ofDays(3650)))).isFalse();
+
+		user.reinstate();
+		assertThat(user.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+	}
+
+	@Test
+	void onlyActiveAccountsCanBeSuspended() {
+		UserAccount pending = newAccount();
+
+		assertThatThrownBy(() -> pending.suspend(null, "x"))
+			.isInstanceOf(IllegalStateException.class);
 	}
 
 }

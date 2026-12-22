@@ -56,6 +56,7 @@ com.novacore
 ├── profile/         Profil développeur, compétences, domaines, liens, visibilité
 ├── project/         Projets, candidatures, membres (p.1) + tâches, jalons, Kanban (p.2)
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
+├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
 └── notification/    Envoi d'e-mails (API publique : MailService)
 ```
 
@@ -231,9 +232,45 @@ compteurs (score, réponses, vues) mis à jour par des UPDATE atomiques, sûrs f
 une vue est comptée à chaque consultation par un autre que l'auteur (sans dédoublonnage pour l'instant) ;
 fermetures, réouvertures, suppressions et choix de solution sont audités.
 
+## Modération (`moderation`)
+
+Les membres signalent un contenu ; les signalements d'un même contenu sont regroupés dans un **dossier**
+traité par un modérateur. Grille de sanctions de la maquette : classement sans suite, retrait du contenu,
+avertissement, suspension (jusqu'à 30 jours par un modérateur), bannissement (administrateur seulement).
+
+| Méthode | Route | Accès |
+|---|---|---|
+| POST | `/api/v1/reports` | connecté — `targetType` QUESTION/ANSWER/QA_COMMENT/PROJECT/PROFILE, motif, précisions |
+| GET | `/api/v1/me/reports` | connecté — ses signalements et leur issue (PENDING/ACTION_TAKEN/NO_VIOLATION) |
+| GET | `/api/v1/moderation/cases` | MODERATOR/ADMIN — file, filtres `status` (OPEN par défaut, ALL), `targetType`, `escalated` |
+| GET | `/api/v1/moderation/cases/{id}` | MODERATOR/ADMIN — contenu figé et actuel, signalements, auteur, antécédents, décision |
+| POST | `…/cases/{id}/dismiss` · `/resolve` | MODERATOR/ADMIN — classer, ou décider (`removeContent`, `warnAuthor`, `suspendDays`/`suspendPermanently`, `note` obligatoire) |
+| POST | `…/cases/{id}/escalate` · `/restore` | MODERATOR/ADMIN — transmettre à un administrateur ; annuler un masquage |
+| GET/POST | `/api/v1/moderation/users/{userId}` · `/suspend` · `/reinstate` | MODERATOR/ADMIN — situation et sanctions directes d'un compte |
+
+Règles clés :
+- un signalement par membre et par dossier, pas sur son propre contenu, 20 par jour au plus ; motif
+  « autre » avec précisions ; le titre et un extrait du contenu sont figés au premier signalement (preuve) ;
+- retrait : questions, réponses et commentaires sont **supprimés** (via les suppressions modérateur de `qa`) ;
+  un projet est **masqué** (réversible, l'équipe le voit encore mais ne peut pas le republier) ; un profil ne
+  se retire pas, la suspension du compte le masque ;
+- un modérateur ne tranche pas un dossier qui le concerne ; un dossier transmis n'est tranché que par un
+  administrateur ; personne ne se sanctionne soi-même, un administrateur n'est jamais suspendu, seul un
+  administrateur suspend un modérateur, bannit ou lève un bannissement ;
+- une suspension ferme toutes les sessions et prévient le titulaire par e-mail (motif, date de fin) ; une
+  suspension temporaire se lève d'elle-même à la connexion suivant son échéance ;
+- le signaleur ne voit que l'issue, jamais la note du modérateur ; toutes les décisions sont auditées.
+
+Architecture : les modules de contenu implémentent l'interface `com.novacore.moderation.ReportableContent` ;
+`moderation` ne dépend d'aucun d'eux, et passe par `com.novacore.identity.AccountModeration` pour les comptes.
+
+Limite connue : le jeton d'accès (15 min) d'un compte suspendu reste valable jusqu'à son expiration ;
+les sessions, elles, sont fermées immédiatement.
+
 ## Prochains modules
 
-`moderation` (signalements, file de modération ; le module `qa` expose déjà les actions de modérateur).
+À choisir parmi les domaines restants du catalogue : articles et tutoriels (§5), communautés (§6),
+tableau de bord et fil d'activité (§3), messagerie (§9)…
 
 ## Licence
 

@@ -30,7 +30,8 @@ public final class ProjectViews {
 	public record ProjectDetail(UUID id, String name, String problem, String description, String objectives,
 			String features, String status, String visibility, Integer teamSizeLimit, String repoUrl, String demoUrl,
 			boolean applicationsOpen, UUID ownerId, List<DomainView> domains, List<TechnologyView> technologies,
-			List<RoleView> roles, List<MemberView> members, String viewerRole, boolean canManage) {
+			List<RoleView> roles, List<MemberView> members, String viewerRole, boolean canManage,
+			boolean hiddenByModeration) {
 	}
 
 	public record ApplicationView(UUID id, UUID projectId, UUID applicantId, String applicantUsername,

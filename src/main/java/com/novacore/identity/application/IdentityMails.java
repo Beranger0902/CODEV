@@ -1,5 +1,10 @@
 package com.novacore.identity.application;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 import com.novacore.identity.domain.UserAccount;
 import com.novacore.notification.MailService;
 import com.novacore.notification.OutgoingMail;
@@ -12,6 +17,10 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class IdentityMails {
+
+	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter
+		.ofPattern("d MMMM yyyy 'à' HH'h'mm", Locale.FRENCH)
+		.withZone(ZoneOffset.UTC);
 
 	private final MailService mailService;
 
@@ -70,6 +79,45 @@ class IdentityMails {
 				Si vous n'êtes pas à l'origine de ce changement, réinitialisez immédiatement votre mot de passe :
 				%s/forgot-password
 				""".formatted(user.getDisplayName(), frontendUrl));
+	}
+
+	void accountSuspended(UserAccount user) {
+		String duration = user.getSuspendedUntil() != null
+				? "jusqu'au " + formatDate(user.getSuspendedUntil()) : "sans date de fin, jusqu'à décision contraire";
+		send(user, "Votre compte est suspendu", """
+				Bonjour %s,
+
+				Suite à une décision de modération, votre compte est suspendu %s.
+				Motif : %s
+
+				Pendant la suspension, vous ne pouvez plus vous connecter. Vos sessions ont été fermées.
+				Pour contester cette décision, répondez à cet e-mail en expliquant votre situation.
+				""".formatted(user.getDisplayName(), duration, user.getSuspensionReason()));
+	}
+
+	void accountReinstated(UserAccount user) {
+		send(user, "Votre compte est rétabli", """
+				Bonjour %s,
+
+				La suspension de votre compte a été levée. Vous pouvez de nouveau vous connecter :
+				%s/login
+				""".formatted(user.getDisplayName(), frontendUrl));
+	}
+
+	void moderationWarning(UserAccount user, String message) {
+		send(user, "Avertissement de la modération", """
+				Bonjour %s,
+
+				Un de vos contenus a été signalé et examiné par la modération.
+				%s
+
+				Merci de respecter les règles de la communauté. En cas de récidive, votre compte pourra être suspendu.
+				""".formatted(user.getDisplayName(), message));
+	}
+
+	/** Date lisible pour les messages : la plateforme couvre plusieurs fuseaux, on l'exprime en UTC. */
+	static String formatDate(Instant instant) {
+		return DATE_FORMAT.format(instant) + " (UTC)";
 	}
 
 	private void send(UserAccount user, String subject, String body) {

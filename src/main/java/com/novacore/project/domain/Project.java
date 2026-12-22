@@ -68,6 +68,10 @@ public class Project {
 	@Column(nullable = false)
 	private boolean applicationsOpen = true;
 
+	/** Masqué par la modération : seule l'équipe le voit encore, et elle ne peut pas le republier. */
+	@Column(nullable = false)
+	private boolean moderationHidden;
+
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "project_domains", joinColumns = @JoinColumn(name = "project_id"))
 	@Column(name = "domain_id", nullable = false)
@@ -203,6 +207,9 @@ public class Project {
 	}
 
 	public boolean isVisibleTo(UUID viewerId) {
+		if (moderationHidden) {
+			return isMember(viewerId);
+		}
 		return switch (visibility) {
 			case PUBLIC -> true;
 			case MEMBERS_ONLY -> viewerId != null;
@@ -210,8 +217,20 @@ public class Project {
 		};
 	}
 
+	public void hideByModeration() {
+		moderationHidden = true;
+	}
+
+	public void restoreFromModeration() {
+		moderationHidden = false;
+	}
+
+	public boolean isHiddenByModeration() {
+		return moderationHidden;
+	}
+
 	public boolean acceptsApplications() {
-		return applicationsOpen && (status == ProjectStatus.RECRUITING || status == ProjectStatus.IN_PROGRESS);
+		return !moderationHidden && applicationsOpen && (status == ProjectStatus.RECRUITING || status == ProjectStatus.IN_PROGRESS);
 	}
 
 	public UUID getId() {

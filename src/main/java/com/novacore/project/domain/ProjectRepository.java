@@ -17,7 +17,7 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 	 */
 	@Query("""
 			select distinct p from Project p
-			where p.visibility = com.novacore.project.domain.ProjectVisibility.PUBLIC
+			where p.visibility = com.novacore.project.domain.ProjectVisibility.PUBLIC and p.moderationHidden = false
 			  and (:status is null or p.status = :status)
 			  and (:domainId is null or :domainId member of p.domainIds)
 			  and (:technologyId is null or :technologyId member of p.technologyIds)

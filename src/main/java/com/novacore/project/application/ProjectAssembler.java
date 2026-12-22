@@ -61,7 +61,7 @@ class ProjectAssembler {
 				project.getVisibility().name(), project.getTeamSizeLimit(), project.getRepoUrl(), project.getDemoUrl(),
 				project.isApplicationsOpen(), project.getOwnerId(), catalog.domains(project.getDomainIds()),
 				catalog.technologies(project.getTechnologyIds()), roles, members, viewerRole,
-				project.canManage(viewerId));
+				project.canManage(viewerId), project.isHiddenByModeration());
 	}
 
 	MemberView toMemberView(ProjectMember member) {

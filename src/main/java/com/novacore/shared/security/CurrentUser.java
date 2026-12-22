@@ -31,4 +31,9 @@ public final class CurrentUser {
 		return roles != null && (roles.contains("MODERATOR") || roles.contains("ADMIN"));
 	}
 
+	public static boolean isAdmin(Jwt jwt) {
+		List<String> roles = jwt.getClaimAsStringList(ROLES_CLAIM);
+		return roles != null && roles.contains("ADMIN");
+	}
+
 }
