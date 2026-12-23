@@ -1,6 +1,8 @@
 package com.novacore.identity;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -12,5 +14,14 @@ public interface Accounts {
 	Optional<AccountSummary> findById(UUID id);
 
 	Optional<AccountSummary> findByUsername(String username);
+
+	/** Comptes actifs dont le nom d'utilisateur ou le nom affiché contient {@code term} (recherche). */
+	List<UUID> searchActive(String term, int limit);
+
+	/**
+	 * Comptes suspendus ou désactivés : leurs contenus personnels (profil…) sortent des résultats de recherche.
+	 * Les comptes non vérifiés ou supprimés n'ont pas de profil, ils ne sont pas listés.
+	 */
+	Set<UUID> unavailableIds();
 
 }

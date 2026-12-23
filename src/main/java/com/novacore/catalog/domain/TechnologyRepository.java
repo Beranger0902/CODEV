@@ -22,6 +22,8 @@ public interface TechnologyRepository extends JpaRepository<Technology, UUID> {
 
 	Page<Technology> findByActiveTrueAndKind(TechnologyKind kind, Pageable pageable);
 
+	List<Technology> findByActiveTrueAndNameStartingWithIgnoreCaseOrderByNameAsc(String prefix, Pageable pageable);
+
 	@Query("""
 			select t from Technology t
 			where t.active = true and lower(t.name) like lower(concat('%', :term, '%'))""")

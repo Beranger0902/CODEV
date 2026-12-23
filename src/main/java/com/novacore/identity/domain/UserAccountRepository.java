@@ -3,6 +3,7 @@ package com.novacore.identity.domain;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -32,6 +33,20 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
 			where r = com.novacore.identity.domain.Role.ADMIN
 			  and u.status = com.novacore.identity.domain.AccountStatus.ACTIVE""")
 	long countActiveAdmins();
+
+	@Query("""
+			select u.id from UserAccount u
+			where u.status = com.novacore.identity.domain.AccountStatus.ACTIVE
+			  and (lower(u.username) like lower(concat('%', :term, '%'))
+			       or lower(u.displayName) like lower(concat('%', :term, '%')))
+			order by u.username""")
+	List<UUID> searchActiveIds(String term, Pageable pageable);
+
+	@Query("""
+			select u.id from UserAccount u
+			where u.status in (com.novacore.identity.domain.AccountStatus.SUSPENDED,
+			                   com.novacore.identity.domain.AccountStatus.DEACTIVATED)""")
+	Set<UUID> findUnavailableIds();
 
 	/** Recherche d'administration ; un filtre nul (ou un texte vide) est ignoré. */
 	@Query("""

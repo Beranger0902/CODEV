@@ -57,6 +57,7 @@ com.novacore
 ├── project/         Projets, candidatures, membres (p.1) + tâches, jalons, Kanban (p.2)
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
 ├── community/       Communautés : répertoire, adhésion, rôles, publications, invitations
+├── search/          Recherche générale et suggestions (fournisseurs dans chaque module)
 ├── feed/            Publications, fil, commentaires, réactions, favoris, abonnements, tableau de bord
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
 ├── messaging/       Messagerie privée : conversations, non-lus, archivage, blocage
@@ -423,6 +424,20 @@ visibilité de chaque publication), écriture réservée aux membres connectés.
   inactifs injoignables. Un message signalé est le seul contenu privé montré aux modérateurs ; retiré, il est
   remplacé par une mention dans la conversation.
 
+## Recherche (`search`, catalogue §8)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/search?q=…&type=…&limit=5` | public — résultats regroupés : PROFILE, PROJECT, QUESTION, COMMUNITY, TECHNOLOGY |
+| GET | `/api/v1/search/suggestions?q=…` | public — mots-clés (technologies, étiquettes les plus utilisées) |
+| GET | `/api/v1/profiles?skill=…&minLevel=…&availability=…&experienceLevel=…&country=…&mentoring=…&domainId=…&search=…` | public — recherche de profils |
+
+Chaque module participe en implémentant `com.novacore.search.SearchProvider` et applique **ses propres règles
+de visibilité** : profils privés jamais listés, profils réservés aux membres seulement pour un visiteur connecté,
+comptes suspendus ou désactivés exclus, projets privés ou masqués exclus. Recherche de profils : toutes les
+compétences `skill` sont exigées, au niveau `minLevel` ou au-dessus ; le pays ne filtre que les profils dont la
+localisation est visible. La découverte de projets par technologie couvre aussi les compétences demandées par les rôles.
+
 ## Modération (`moderation`)
 
 Les membres signalent un contenu ; les signalements d'un même contenu sont regroupés dans un **dossier**
@@ -457,7 +472,7 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6, §7 et §9 terminés ; ensuite §8,
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4 et §6 à §9 terminés ; ensuite
 §17, §18, §21 et §22.
 
 ## Licence

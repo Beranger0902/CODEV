@@ -66,4 +66,13 @@ public interface QuestionRepository extends JpaRepository<Question, UUID> {
 	@Query(value = "update qa_questions set last_activity_at = :at where id = :id", nativeQuery = true)
 	void touch(UUID id, Instant at);
 
+	/** Étiquettes commençant par {@code prefix}, les plus utilisées d'abord (suggestions de recherche). */
+	@Query(value = """
+			select t.tag from qa_question_tags t
+			where t.tag like :prefix || '%'
+			group by t.tag
+			order by count(*) desc, t.tag
+			limit :limit""", nativeQuery = true)
+	List<String> popularTags(String prefix, int limit);
+
 }
