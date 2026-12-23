@@ -58,6 +58,7 @@ com.novacore
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
 ├── community/       Communautés : répertoire, adhésion, rôles, publications, invitations
 ├── search/          Recherche générale et suggestions (fournisseurs dans chaque module)
+├── admin/           Tableau de bord, annonces (indicateurs fournis par chaque module)
 ├── feed/            Publications, fil, commentaires, réactions, favoris, abonnements, tableau de bord
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
 ├── messaging/       Messagerie privée : conversations, non-lus, archivage, blocage
@@ -480,10 +481,27 @@ Règles clés :
 Architecture : les modules de contenu implémentent l'interface `com.novacore.moderation.ReportableContent` ;
 `moderation` ne dépend d'aucun d'eux, et passe par `com.novacore.identity.AccountModeration` pour les comptes.
 
+## Administration (`admin`, catalogue §18)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/admin/dashboard?days=7` | ADMIN — alertes et indicateurs par rubrique |
+| GET | `/api/v1/admin/audit?actorId=&action=&targetType=&targetId=&from=&to=` | ADMIN — journal d'audit (`action` = préfixe) |
+| GET | `/api/v1/admin/audit/actions` | ADMIN — actions présentes dans le journal |
+| GET/POST | `/api/v1/admin/announcements` | ADMIN — historique / publier une annonce |
+| PUT/DELETE | `/api/v1/admin/announcements/{id}` · POST `/end` | ADMIN — modifier, supprimer, mettre fin |
+| GET | `/api/v1/announcements` | public — annonces en cours (bandeau) |
+
+Rubriques du tableau de bord : membres, modération, questions et réponses, projets, communautés, fil,
+messagerie, plateforme. Chaque module les fournit via `com.novacore.admin.DashboardContributor` (agrégats
+uniquement, aucune donnée personnelle). Alertes : signalements en attente depuis plus de 48 h, dossiers
+transmis aux administrateurs, questions sans réponse depuis 7 jours, événements entre modules bloqués.
+L'attribution des rôles (`PUT /api/v1/admin/users/{id}/roles`) et le référentiel existaient déjà.
+
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9 et §17 (partie serveur) terminés ;
-ensuite §18, §21 et §22.
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9, §17 (partie serveur) et §18
+terminés ; ensuite §21 et §22.
 
 ## Licence
 

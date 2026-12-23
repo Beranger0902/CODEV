@@ -53,6 +53,7 @@ class SecurityConfig {
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/catalog/**").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/profiles", "/api/v1/profiles/**").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/search", "/api/v1/search/**").permitAll()
+				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/announcements").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/badges").permitAll()
 				.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/feed", "/api/v1/posts/**",
 						"/api/v1/post-images/**", "/api/v1/users/**").permitAll()
