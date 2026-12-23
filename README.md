@@ -133,6 +133,16 @@ Erreurs : format RFC 9457 avec un champ `code` stable (`INVALID_CREDENTIALS`, `E
 - MFA pour les comptes modérateur/administrateur (complément §25).
 - Refresh token en cookie `HttpOnly` pour le client web (aujourd'hui dans le corps JSON, adapté au mobile).
 
+### Performances côté serveur (catalogue §17)
+
+L'accessibilité de l'interface relève du frontend ; côté API :
+
+- **compression gzip** des réponses JSON au-delà de 1 Ko ;
+- **chargement progressif** : toutes les listes sont paginées, et une page ne dépasse jamais 100 éléments ;
+- **requêtes conditionnelles** : les lectures de contenu portent un ETag faible ; avec `If-None-Match`, le
+  client reçoit un `304` sans corps. Ces réponses sont en `Cache-Control: private, no-cache` (revalidation
+  obligatoire) ; `/me`, l'administration, la modération et l'authentification restent en `no-store`.
+
 ## Tests
 
 ```bash
@@ -472,8 +482,8 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4 et §6 à §9 terminés ; ensuite
-§17, §18, §21 et §22.
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9 et §17 (partie serveur) terminés ;
+ensuite §18, §21 et §22.
 
 ## Licence
 

@@ -18,6 +18,11 @@ spring:
       # Photo de profil : 2 Mo maximum (contrôle fin dans le service).
       max-file-size: 2MB
       max-request-size: 3MB
+  data:
+    web:
+      pageable:
+        # Chargement progressif : une page ne dépasse jamais 100 éléments.
+        max-page-size: 100
   modulith:
     events:
       jdbc:
@@ -26,6 +31,11 @@ spring:
       completion-mode: delete
 
 server:
+  # Réponses JSON compressées (gzip) au-delà de 1 Ko.
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json,text/html,text/plain
+    min-response-size: 1KB
   error:
     include-stacktrace: never
     include-message: never
