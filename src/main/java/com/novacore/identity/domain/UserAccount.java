@@ -53,6 +53,9 @@ public class UserAccount {
 	@Column(nullable = false)
 	private Instant termsAcceptedAt;
 
+	/** Confirmation, à l'inscription, d'avoir l'âge minimal requis. */
+	private Instant ageConfirmedAt;
+
 	private int failedLoginAttempts;
 
 	private Instant lockedUntil;
@@ -105,6 +108,16 @@ public class UserAccount {
 		user.termsAcceptedAt = now;
 		user.roles.add(Role.MEMBER);
 		return user;
+	}
+
+	public void confirmAge(Instant now) {
+		if (ageConfirmedAt == null) {
+			ageConfirmedAt = now;
+		}
+	}
+
+	public Instant getAgeConfirmedAt() {
+		return ageConfirmedAt;
 	}
 
 	public void verifyEmail(Instant now) {

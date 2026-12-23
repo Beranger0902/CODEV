@@ -24,7 +24,8 @@ final class ProjectDtos {
 			@Size(max = 300) String repoUrl,
 			@Size(max = 300) String demoUrl,
 			List<UUID> domainIds,
-			List<UUID> technologyIds) {
+			List<UUID> technologyIds,
+			@Size(max = 40) String license) {
 	}
 
 	record StatusRequest(@NotBlank(message = "Le statut est obligatoire.") String status) {

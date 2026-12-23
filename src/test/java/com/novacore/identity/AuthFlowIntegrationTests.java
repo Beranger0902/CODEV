@@ -48,7 +48,7 @@ class AuthFlowIntegrationTests {
 	void fullAuthenticationFlow() throws Exception {
 		mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
 				{"email":"Ada@Example.com","username":"ada","displayName":"Ada Lovelace",
-				 "password":"une-phrase-de-passe-solide","acceptTerms":true}"""))
+				 "password":"une-phrase-de-passe-solide","acceptTerms":true,"confirmAge":true}"""))
 			.andExpect(status().isAccepted());
 
 		// Connexion refusée tant que l'e-mail n'est pas confirmé

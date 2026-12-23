@@ -178,6 +178,7 @@ public class ProjectService {
 		validateTechnologies(technologyIds);
 		project.replaceDomains(domainIds);
 		project.replaceTechnologies(technologyIds);
+		project.changeLicense(ProjectLicenses.normalize(d.license()));
 	}
 
 	private void validateDomains(Collection<UUID> ids) {

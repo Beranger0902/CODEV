@@ -67,7 +67,8 @@ class ProjectAssembler {
 				project.getVisibility().name(), project.getTeamSizeLimit(), project.getRepoUrl(), project.getDemoUrl(),
 				project.isApplicationsOpen(), project.getOwnerId(), catalog.domains(project.getDomainIds()),
 				catalog.technologies(project.getTechnologyIds()), roles, members, viewerRole,
-				project.canManage(viewerId), project.isHiddenByModeration(), deliverables(project.getId()));
+				project.canManage(viewerId), project.isHiddenByModeration(), deliverables(project.getId()),
+				project.getLicense());
 	}
 
 	List<DeliverableView> deliverables(UUID projectId) {

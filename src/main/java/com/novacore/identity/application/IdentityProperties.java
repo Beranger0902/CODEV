@@ -13,9 +13,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param resendCooldown délai minimal entre deux e-mails du même type (anti-spam)
  * @param usernameChangeCooldown délai minimal entre deux changements de nom d'utilisateur
  * @param deletionGracePeriod délai entre la demande de suppression et l'anonymisation du compte
+ * @param minimumAge âge minimal pour s'inscrire, confirmé par le membre
  */
 @ConfigurationProperties("novacore.identity")
 public record IdentityProperties(String termsVersion, Duration verificationTokenTtl, Duration passwordResetTokenTtl,
 		int maxFailedLogins, Duration lockDuration, Duration resendCooldown, Duration usernameChangeCooldown,
-		Duration deletionGracePeriod) {
+		Duration deletionGracePeriod, int minimumAge) {
 }

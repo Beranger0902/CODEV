@@ -52,7 +52,7 @@ final class ModerationRules {
 
 	/** Le motif « autre » n'est exploitable qu'avec des précisions. */
 	static void checkDetails(ReportReason reason, String details) {
-		if (reason == ReportReason.OTHER
+		if ((reason == ReportReason.OTHER || reason == ReportReason.COPYRIGHT)
 				&& (!StringUtils.hasText(details) || details.strip().length() < MIN_OTHER_DETAILS)) {
 			throw ApiException.badRequest("DETAILS_REQUIRED",
 					"Précisez le problème (" + MIN_OTHER_DETAILS + " caractères minimum) pour le motif « autre ».");

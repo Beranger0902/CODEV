@@ -15,6 +15,9 @@ public enum ReportReason {
 
 	PLAGIARISM,
 
+	/** Atteinte aux droits d'auteur d'un tiers (œuvre reprise sans autorisation) ; précisions obligatoires. */
+	COPYRIGHT,
+
 	/** Précisions obligatoires. */
 	OTHER
 

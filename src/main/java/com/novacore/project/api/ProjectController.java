@@ -1,5 +1,6 @@
 package com.novacore.project.api;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.novacore.project.api.ProjectDtos.ProjectRequest;
@@ -8,6 +9,7 @@ import com.novacore.project.api.ProjectDtos.StatusRequest;
 import com.novacore.project.api.ProjectDtos.VisibilityRequest;
 import com.novacore.project.application.ProjectInputs;
 import com.novacore.project.application.ProjectInputs.RoleInput;
+import com.novacore.project.application.ProjectLicenses;
 import com.novacore.project.application.ProjectService;
 import com.novacore.project.application.ProjectViews.ProjectDetail;
 import com.novacore.project.application.ProjectViews.ProjectSummary;
@@ -54,6 +56,12 @@ class ProjectController {
 			@RequestParam(required = false) String search,
 			@PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {
 		return projects.discover(status, domainId, technologyId, search, pageable);
+	}
+
+	@Operation(summary = "Licences proposées pour un projet (identifiants SPDX)")
+	@GetMapping("/licenses")
+	List<String> licenses() {
+		return ProjectLicenses.ALLOWED;
 	}
 
 	@Operation(summary = "Consulter une fiche projet (visibilité respectée)")
@@ -109,7 +117,7 @@ class ProjectController {
 
 	private static ProjectInputs.ProjectDetails toDetails(ProjectRequest r) {
 		return new ProjectInputs.ProjectDetails(r.name(), r.problem(), r.description(), r.objectives(), r.features(),
-				r.teamSizeLimit(), r.repoUrl(), r.demoUrl(), r.domainIds(), r.technologyIds());
+				r.teamSizeLimit(), r.repoUrl(), r.demoUrl(), r.domainIds(), r.technologyIds(), r.license());
 	}
 
 }

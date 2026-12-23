@@ -61,6 +61,7 @@ class AuthController {
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	MessageResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
 		registration.register(request.email(), request.username(), request.displayName(), request.password(),
+				Boolean.TRUE.equals(request.confirmAge()),
 				ClientInfo.from(http));
 		return new MessageResponse("Inscription enregistrée. Consultez votre boîte e-mail pour confirmer votre adresse.");
 	}

@@ -65,6 +65,9 @@ public class Project {
 
 	private String demoUrl;
 
+	/** Licence du code (identifiant SPDX), ou {@code null} si non précisée. */
+	private String license;
+
 	@Column(nullable = false)
 	private boolean applicationsOpen = true;
 
@@ -275,6 +278,14 @@ public class Project {
 
 	public String getRepoUrl() {
 		return repoUrl;
+	}
+
+	public void changeLicense(String license) {
+		this.license = license;
+	}
+
+	public String getLicense() {
+		return license;
 	}
 
 	public String getDemoUrl() {

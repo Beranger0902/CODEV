@@ -9,7 +9,8 @@ public final class ProjectInputs {
 	}
 
 	public record ProjectDetails(String name, String problem, String description, String objectives, String features,
-			Integer teamSizeLimit, String repoUrl, String demoUrl, List<UUID> domainIds, List<UUID> technologyIds) {
+			Integer teamSizeLimit, String repoUrl, String demoUrl, List<UUID> domainIds, List<UUID> technologyIds,
+			String license) {
 	}
 
 	/** @param commitment disponibilité attendue pour ce rôle */

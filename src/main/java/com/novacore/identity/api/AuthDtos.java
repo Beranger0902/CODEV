@@ -39,7 +39,10 @@ final class AuthDtos {
 			String password,
 
 			@AssertTrue(message = "Vous devez accepter les conditions d'utilisation et la politique de confidentialité.")
-			boolean acceptTerms) {
+			boolean acceptTerms,
+
+			/** Confirmation d'avoir l'âge minimal (15 ans par défaut) ; obligatoire. */
+			Boolean confirmAge) {
 	}
 
 	record LoginRequest(

@@ -59,6 +59,7 @@ com.novacore
 ├── community/       Communautés : répertoire, adhésion, rôles, publications, invitations
 ├── search/          Recherche générale et suggestions (fournisseurs dans chaque module)
 ├── admin/           Tableau de bord, annonces (indicateurs fournis par chaque module)
+├── compliance/      Textes légaux, export des données personnelles
 ├── feed/            Publications, fil, commentaires, réactions, favoris, abonnements, tableau de bord
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
 ├── messaging/       Messagerie privée : conversations, non-lus, archivage, blocage
@@ -498,10 +499,29 @@ uniquement, aucune donnée personnelle). Alertes : signalements en attente depui
 transmis aux administrateurs, questions sans réponse depuis 7 jours, événements entre modules bloqués.
 L'attribution des rôles (`PUT /api/v1/admin/users/{id}/roles`) et le référentiel existaient déjà.
 
+## Confidentialité et conformité (`compliance`, catalogue §21)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/legal` · `/api/v1/legal/{slug}` | public — CGU, confidentialité, code de conduite, droits d'auteur (Markdown, versionnés) |
+| GET | `/api/v1/me/data-export` | membre — toutes ses données (fichier JSON) |
+| GET | `/api/v1/projects/licenses` | public — licences proposées pour un projet |
+
+- **Export** : chaque module fournit sa rubrique via `com.novacore.compliance.PersonalDataContributor` (compte,
+  sessions, profil, fil, Q&R, projets, communautés, messages, notifications, signalements effectués). Colonnes
+  choisies explicitement : aucun mot de passe ni jeton ; les autres membres n'apparaissent que par leur identifiant.
+  Chaque export est tracé dans le journal d'audit.
+- **Mineurs** : l'inscription exige `confirmAge: true` (âge minimal `novacore.identity.minimum-age`, 15 ans) ;
+  la date de confirmation est conservée avec celle d'acceptation des CGU.
+- **Propriété intellectuelle** : motif de signalement `COPYRIGHT` (précisions obligatoires), distinct du plagiat ;
+  licence SPDX facultative sur chaque projet (`license`) ; licences des contenus décrites dans `/legal/copyright`.
+- Les textes sont dans `src/main/resources/legal/` ; leur version suit `novacore.identity.terms-version`.
+  Suppression du compte : §1 ; sauvegarde et restauration : section « Production ».
+
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9, §17 (partie serveur) et §18
-terminés ; ensuite §21 et §22.
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9, §17 (partie serveur), §18 et §21
+terminés ; ensuite §22.
 
 ## Licence
 

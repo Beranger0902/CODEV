@@ -32,7 +32,7 @@ public final class ProjectViews {
 			String features, String status, String visibility, Integer teamSizeLimit, String repoUrl, String demoUrl,
 			boolean applicationsOpen, UUID ownerId, List<DomainView> domains, List<TechnologyView> technologies,
 			List<RoleView> roles, List<MemberView> members, String viewerRole, boolean canManage,
-			boolean hiddenByModeration, List<DeliverableView> deliverables) {
+			boolean hiddenByModeration, List<DeliverableView> deliverables, String license) {
 	}
 
 	public record DeliverableView(UUID id, String title, String url, String description, LocalDate deliveredOn) {

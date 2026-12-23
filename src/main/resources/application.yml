@@ -74,6 +74,8 @@ novacore:
     resend-cooldown: 2m
     username-change-cooldown: 30d
     deletion-grace-period: 30d
+    # Âge minimal d'inscription (majorité numérique pour consentir seul au traitement des données).
+    minimum-age: 15
   # Plafonds par adresse IP (voir RateLimitProperties). Derrière un proxy, configurer
   # server.forward-headers-strategy pour que l'adresse du client soit la bonne.
   rate-limit:

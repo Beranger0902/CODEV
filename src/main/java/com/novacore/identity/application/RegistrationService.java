@@ -49,7 +49,12 @@ public class RegistrationService {
 	 * Crée un compte en attente de vérification. Si l'e-mail est déjà inscrit, la réponse est
 	 * identique et le titulaire est prévenu par e-mail : l'API ne révèle pas quelles adresses existent.
 	 */
-	public void register(String email, String username, String displayName, String password, ClientInfo client) {
+	public void register(String email, String username, String displayName, String password, boolean ageConfirmed,
+			ClientInfo client) {
+		if (!ageConfirmed) {
+			throw ApiException.badRequest("AGE_CONFIRMATION_REQUIRED", "NovaCore est réservé aux personnes de "
+					+ properties.minimumAge() + " ans et plus : confirmez votre âge pour vous inscrire.");
+		}
 		String normalizedEmail = Credentials.normalizeEmail(email);
 		String normalizedUsername = Credentials.normalizeUsername(username);
 		Credentials.checkPassword(password);
@@ -70,6 +75,7 @@ public class RegistrationService {
 		Instant now = clock.instant();
 		UserAccount user = UserAccount.register(normalizedEmail, normalizedUsername, displayName.trim(), passwordHash,
 				properties.termsVersion(), now);
+		user.confirmAge(now);
 		users.save(user);
 		sendVerification(user, now);
 		audit.record(user.getId(), "ACCOUNT_REGISTERED", "USER", user.getId(), client,
