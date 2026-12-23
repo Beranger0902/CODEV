@@ -18,6 +18,7 @@ import com.novacore.project.domain.ProjectRepository;
 import com.novacore.project.domain.ProjectRole;
 import com.novacore.project.domain.ProjectStatus;
 import com.novacore.project.domain.ProjectVisibility;
+import com.novacore.notification.Notifier;
 import com.novacore.shared.audit.AuditLogger;
 import com.novacore.shared.error.ApiException;
 import com.novacore.shared.web.ClientInfo;
@@ -41,14 +42,17 @@ public class ProjectService {
 
 	private final AuditLogger audit;
 
+	private final Notifier notifier;
+
 	private final Clock clock;
 
 	ProjectService(ProjectRepository projects, Catalog catalog, ProjectAssembler assembler, AuditLogger audit,
-			Clock clock) {
+			Notifier notifier, Clock clock) {
 		this.projects = projects;
 		this.catalog = catalog;
 		this.assembler = assembler;
 		this.audit = audit;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -93,6 +97,9 @@ public class ProjectService {
 		ProjectStatus target = parse(ProjectStatus.class, status, "INVALID_STATUS");
 		project.changeStatus(target);
 		audit.record(actorId, "PROJECT_STATUS_CHANGED", "PROJECT", projectId, client, target.name());
+		notifier.notifyAll(ProjectNotices.members(project), actorId, "PROJECT_STATUS",
+				"Le projet change de statut : " + ProjectNotices.statusLabel(target), project.getName(),
+				"/projects/" + projectId);
 		return assembler.toDetail(project, actorId);
 	}
 

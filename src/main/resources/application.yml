@@ -79,6 +79,9 @@ novacore:
     posts-per-day: 50
     comments-per-day: 300
     images-per-day: 40
+  messaging:
+    messages-per-day: 500
+    new-conversations-per-day: 20
   storage:
     local-dir: ${NOVACORE_STORAGE_DIR:./data/media}
   mail:

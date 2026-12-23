@@ -2,6 +2,7 @@ package com.novacore.project.application;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.novacore.project.application.ProjectBoardInputs.MilestoneInput;
@@ -65,6 +66,9 @@ public class MilestoneService {
 		Milestone milestone = load(milestoneId);
 		projects.loadManageable(milestone.getProjectId(), actorId);
 		requireTitle(input.title());
+		if (!Objects.equals(milestone.getDueDate(), input.dueDate())) {
+			milestones.resetReminder(milestoneId);
+		}
 		milestone.update(input.title().trim(), trimToNull(input.description()), input.dueDate());
 		return view(milestone);
 	}

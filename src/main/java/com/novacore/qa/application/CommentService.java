@@ -3,6 +3,8 @@ package com.novacore.qa.application;
 import java.util.UUID;
 
 import com.novacore.qa.application.QaViews.CommentView;
+import com.novacore.notification.Notice;
+import com.novacore.notification.Notifier;
 import com.novacore.qa.domain.Answer;
 import com.novacore.qa.domain.Comment;
 import com.novacore.qa.domain.CommentRepository;
@@ -31,23 +33,32 @@ public class CommentService {
 
 	private final AuditLogger audit;
 
+	private final Notifier notifier;
+
 	CommentService(CommentRepository comments, QuestionService questionService, AnswerService answerService,
-			QaAssembler assembler, AuditLogger audit) {
+			QaAssembler assembler, AuditLogger audit, Notifier notifier) {
 		this.comments = comments;
 		this.questionService = questionService;
 		this.answerService = answerService;
 		this.assembler = assembler;
 		this.audit = audit;
+		this.notifier = notifier;
 	}
 
 	public CommentView commentQuestion(UUID questionId, Viewer author, String body) {
 		Question question = questionService.load(questionId);
-		return add(question.getId(), PostType.QUESTION, question.getId(), author, body);
+		CommentView view = add(question.getId(), PostType.QUESTION, question.getId(), author, body);
+		notifier.notify(new Notice(question.getAuthorId(), author.id(), "QA_COMMENT",
+				"Nouveau commentaire sur votre question", question.getTitle(), "/questions/" + questionId));
+		return view;
 	}
 
 	public CommentView commentAnswer(UUID answerId, Viewer author, String body) {
 		Answer answer = answerService.load(answerId);
-		return add(answer.getQuestionId(), PostType.ANSWER, answerId, author, body);
+		CommentView view = add(answer.getQuestionId(), PostType.ANSWER, answerId, author, body);
+		notifier.notify(new Notice(answer.getAuthorId(), author.id(), "QA_COMMENT",
+				"Nouveau commentaire sur votre réponse", null, "/questions/" + answer.getQuestionId()));
+		return view;
 	}
 
 	public void delete(UUID commentId, Viewer viewer, ClientInfo client) {

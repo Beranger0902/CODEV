@@ -58,7 +58,8 @@ com.novacore
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
 ├── feed/            Publications, fil, commentaires, réactions, favoris, abonnements, tableau de bord
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
-└── notification/    Envoi d'e-mails (API publique : MailService)
+├── messaging/       Messagerie privée : conversations, non-lus, archivage, blocage
+└── notification/    Centre de notifications (API publique : Notifier) et e-mails (MailService)
 ```
 
 Règle Modulith : un module n'utilise que le **package racine** d'un autre module (son API publique).
@@ -344,6 +345,30 @@ visibilité de chaque publication), écriture réservée aux membres connectés.
 - Compteurs (réactions, commentaires, partages) tenus par UPDATE atomiques ; les publications d'un auteur
   suspendu ou désactivé disparaissent du fil ; la suppression d'un compte efface ses contenus et recalcule
   les compteurs des publications touchées.
+
+## Notifications et messagerie (`notification`, `messaging`, catalogue §9)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/me/notifications` (`unreadOnly`) · `/unread-count` | connecté — centre de notifications, historique |
+| POST | `/api/v1/me/notifications/{id}/read` · `/read-all` ; DELETE `/{id}` | connecté |
+| POST | `/api/v1/conversations` | connecté — écrire à un membre (`recipient` = nom d'utilisateur) |
+| GET | `/api/v1/conversations` (`archived`) · `/{id}/messages` (`before`, `size`) | participants |
+| POST | `/api/v1/conversations/{id}/messages` · `/read` · `/archive` · `/unarchive` | participants |
+| GET | `/api/v1/me/messages/unread-count` · `/me/blocks` | connecté |
+| PUT/DELETE | `/api/v1/users/{username}/block` | connecté — plus aucun message dans un sens ni dans l'autre |
+
+- **Notifications** (enregistrées dans la transaction de l'action, jamais pour sa propre action) : réponse,
+  commentaire et solution acceptée (Q&R) ; commentaire, réponse à un commentaire et nouvel abonné (fil) ;
+  candidature reçue, acceptée ou refusée, tâche confiée, changement de statut (projets) ; **rappels
+  d'échéance** (tâche due le jour même ou le lendemain, jalon sous deux jours, un seul rappel par échéance).
+  Les notifications lues sont purgées après 180 jours. Les modules appellent `com.novacore.notification.Notifier`.
+- **Messagerie** : conversation créée au premier message (une seule par paire de membres), lien ou référence
+  de projet (montrée seulement si le lecteur peut voir le projet), non-lus par conversation et au total,
+  archivage personnel (une conversation archivée ressort au message suivant). Limites contre les messages
+  indésirables : blocage dans les deux sens, 500 messages et 20 nouveaux interlocuteurs par jour, comptes
+  inactifs injoignables. Un message signalé est le seul contenu privé montré aux modérateurs ; retiré, il est
+  remplacé par une mention dans la conversation.
 
 ## Modération (`moderation`)
 

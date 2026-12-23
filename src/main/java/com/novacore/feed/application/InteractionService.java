@@ -26,6 +26,8 @@ import com.novacore.feed.domain.ReactionRepository.TypeCount;
 import com.novacore.feed.domain.ReactionType;
 import com.novacore.identity.AccountSummary;
 import com.novacore.identity.Accounts;
+import com.novacore.notification.Notice;
+import com.novacore.notification.Notifier;
 import com.novacore.shared.error.ApiException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -53,11 +55,13 @@ public class InteractionService {
 
 	private final FeedProperties properties;
 
+	private final Notifier notifier;
+
 	private final Clock clock;
 
 	InteractionService(PostService postService, PostRepository posts, ReactionRepository reactions,
 			BookmarkRepository bookmarks, PostCommentRepository comments, Accounts accounts, FeedProperties properties,
-			Clock clock) {
+			Notifier notifier, Clock clock) {
 		this.postService = postService;
 		this.posts = posts;
 		this.reactions = reactions;
@@ -65,6 +69,7 @@ public class InteractionService {
 		this.comments = comments;
 		this.accounts = accounts;
 		this.properties = properties;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -151,8 +156,9 @@ public class InteractionService {
 					"Vous avez atteint la limite de commentaires pour aujourd'hui.");
 		}
 		String text = requireBody(body);
+		PostComment parent = null;
 		if (parentId != null) {
-			PostComment parent = comments.findById(parentId)
+			parent = comments.findById(parentId)
 				.filter(c -> c.getPostId().equals(postId))
 				.orElseThrow(() -> ApiException.badRequest("INVALID_PARENT", "Commentaire parent introuvable."));
 			if (parent.getParentId() != null) {
@@ -161,6 +167,13 @@ public class InteractionService {
 		}
 		PostComment comment = comments.save(new PostComment(postId, viewer.id(), parentId, text, now));
 		posts.addComments(postId, 1);
+		String link = "/posts/" + postId;
+		notifier.notify(new Notice(post.getAuthorId(), viewer.id(), "POST_COMMENT",
+				"Nouveau commentaire sur votre publication", excerpt(text), link));
+		if (parent != null && !parent.getAuthorId().equals(post.getAuthorId())) {
+			notifier.notify(new Notice(parent.getAuthorId(), viewer.id(), "COMMENT_REPLY",
+					"Réponse à votre commentaire", excerpt(text), link));
+		}
 		return view(comment, post, viewer, new HashMap<>());
 	}
 
@@ -205,6 +218,10 @@ public class InteractionService {
 		boolean own = viewer.is(c.getAuthorId());
 		return new CommentView(c.getId(), c.getPostId(), c.getParentId(), author, c.getBody(), c.getCreatedAt(),
 				c.getEditedAt(), own, own || viewer.is(post.getAuthorId()) || viewer.moderator());
+	}
+
+	private static String excerpt(String text) {
+		return text.length() <= 120 ? text : text.substring(0, 119) + "…";
 	}
 
 	private static String requireBody(String body) {

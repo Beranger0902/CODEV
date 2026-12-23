@@ -23,6 +23,8 @@ novacore:
     email-per-hour: 200
     token-per-hour: 500
     refresh-per-minute: 500
+  messaging:
+    new-conversations-per-day: 500
   security:
     jwt:
       secret: ${NOVACORE_JWT_SECRET:dev-only-secret-not-for-production-0123456789}

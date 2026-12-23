@@ -6,6 +6,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.novacore.identity.Accounts;
+import com.novacore.notification.Notice;
+import com.novacore.notification.Notifier;
 import com.novacore.qa.application.QaInputs.AnswerInput;
 import com.novacore.qa.application.QaViews.AnswerSummary;
 import com.novacore.qa.application.QaViews.AnswerView;
@@ -48,11 +50,13 @@ public class AnswerService {
 
 	private final Accounts accounts;
 
+	private final Notifier notifier;
+
 	private final Clock clock;
 
 	AnswerService(AnswerRepository answers, QuestionRepository questions, QuestionService questionService,
 			CommentRepository comments, VoteRepository votes, QaAssembler assembler, AuditLogger audit,
-			Accounts accounts, Clock clock) {
+			Accounts accounts, Notifier notifier, Clock clock) {
 		this.answers = answers;
 		this.questions = questions;
 		this.questionService = questionService;
@@ -61,6 +65,7 @@ public class AnswerService {
 		this.assembler = assembler;
 		this.audit = audit;
 		this.accounts = accounts;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -73,6 +78,8 @@ public class AnswerService {
 				QaSupport.httpUrlOrNull(input.sourceUrl()));
 		answers.saveAndFlush(answer);
 		questions.addToAnswerCount(questionId, 1, clock.instant());
+		notifier.notify(new Notice(question.getAuthorId(), author.id(), "QA_ANSWER", "Nouvelle réponse à votre question",
+				question.getTitle(), "/questions/" + questionId));
 		return view(answer, author);
 	}
 
@@ -122,6 +129,8 @@ public class AnswerService {
 			});
 			answer.markAccepted(true);
 			question.accept(answerId);
+			notifier.notify(new Notice(answer.getAuthorId(), viewer.id(), "QA_ANSWER_ACCEPTED",
+					"Votre réponse a été choisie comme solution", question.getTitle(), "/questions/" + question.getId()));
 			questions.touch(question.getId(), clock.instant());
 			audit.record(viewer.id(), "ANSWER_ACCEPTED", "ANSWER", answerId, client);
 		}

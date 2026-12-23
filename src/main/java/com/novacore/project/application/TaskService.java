@@ -8,9 +8,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import com.novacore.notification.Notice;
+import com.novacore.notification.Notifier;
 import com.novacore.project.application.ProjectBoardInputs.DependenciesUpdate;
 import com.novacore.project.application.ProjectBoardInputs.TaskCreate;
 import com.novacore.project.application.ProjectBoardInputs.TaskMove;
@@ -43,12 +46,15 @@ public class TaskService {
 
 	private final ProjectBoardAssembler assembler;
 
+	private final Notifier notifier;
+
 	TaskService(TaskRepository tasks, MilestoneRepository milestones, ProjectService projects,
-			ProjectBoardAssembler assembler) {
+			ProjectBoardAssembler assembler, Notifier notifier) {
 		this.tasks = tasks;
 		this.milestones = milestones;
 		this.projects = projects;
 		this.assembler = assembler;
+		this.notifier = notifier;
 	}
 
 	@Transactional(readOnly = true)
@@ -81,16 +87,23 @@ public class TaskService {
 		task.updateDetails(input.title().trim(), trimToNull(input.description()),
 				parsePriority(input.priority(), TaskPriority.MEDIUM), validateAssignee(project, input.assigneeId()),
 				input.dueDate(), validateMilestone(projectId, input.milestoneId()));
-		return assembler.toTaskView(tasks.save(task));
+		Task saved = tasks.save(task);
+		notifyAssignee(project, saved, null, actorId);
+		return assembler.toTaskView(saved);
 	}
 
 	public TaskView update(UUID taskId, UUID actorId, TaskUpdate input) {
 		Task task = load(taskId);
 		Project project = projects.loadForMember(task.getProjectId(), actorId);
 		requireTitle(input.title());
+		UUID previousAssignee = task.getAssigneeId();
+		if (!Objects.equals(task.getDueDate(), input.dueDate())) {
+			tasks.resetReminder(taskId);
+		}
 		task.updateDetails(input.title().trim(), trimToNull(input.description()),
 				parsePriority(input.priority(), task.getPriority()), validateAssignee(project, input.assigneeId()),
 				input.dueDate(), validateMilestone(task.getProjectId(), input.milestoneId()));
+		notifyAssignee(project, task, previousAssignee, actorId);
 		return assembler.toTaskView(task);
 	}
 
@@ -139,6 +152,14 @@ public class TaskService {
 	}
 
 	// --- validations ---
+
+	/** Nouvelle affectation : la personne désignée est prévenue (pas si elle s'affecte elle-même). */
+	private void notifyAssignee(Project project, Task task, UUID previousAssignee, UUID actorId) {
+		if (task.getAssigneeId() != null && !task.getAssigneeId().equals(previousAssignee)) {
+			notifier.notify(new Notice(task.getAssigneeId(), actorId, "TASK_ASSIGNED", "Une tâche vous est confiée",
+					task.getTitle() + " — " + project.getName(), "/projects/" + project.getId() + "/board"));
+		}
+	}
 
 	private UUID validateAssignee(Project project, UUID assigneeId) {
 		if (assigneeId != null && !project.isMember(assigneeId)) {

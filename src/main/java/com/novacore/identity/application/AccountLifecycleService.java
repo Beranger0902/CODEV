@@ -14,6 +14,7 @@ import com.novacore.identity.domain.TokenPurpose;
 import com.novacore.identity.domain.UserAccount;
 import com.novacore.identity.domain.UserAccountRepository;
 import com.novacore.identity.domain.UserSessionRepository;
+import com.novacore.notification.Notifier;
 import com.novacore.shared.audit.AuditLogger;
 import com.novacore.shared.error.ApiException;
 import com.novacore.shared.web.ClientInfo;
@@ -56,11 +57,13 @@ public class AccountLifecycleService {
 
 	private final ApplicationEventPublisher events;
 
+	private final Notifier notifier;
+
 	private final Clock clock;
 
 	AccountLifecycleService(UserAccountRepository users, UserSessionRepository sessions, OneTimeTokenRepository tokens,
 			PasswordEncoder passwordEncoder, IdentityMails mails, AuditLogger audit, IdentityProperties properties,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Notifier notifier, Clock clock) {
 		this.users = users;
 		this.sessions = sessions;
 		this.tokens = tokens;
@@ -69,6 +72,7 @@ public class AccountLifecycleService {
 		this.audit = audit;
 		this.properties = properties;
 		this.events = events;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -198,6 +202,7 @@ public class AccountLifecycleService {
 					passwordEncoder.encode(SecureTokens.generate()));
 			sessions.deleteAllOf(id);
 			tokens.deleteAllOf(id);
+			notifier.forget(id);
 			audit.record(null, "ACCOUNT_DELETED", "USER", id, ClientInfo.unknown());
 			events.publishEvent(new AccountDeleted(id));
 		}

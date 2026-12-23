@@ -1,5 +1,8 @@
 package com.novacore.project.domain;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +21,38 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 	long countByProjectIdAndStatus(UUID projectId, TaskStatus status);
 
 	boolean existsByProjectIdAndAssigneeId(UUID projectId, UUID assigneeId);
+
+	/** Tâches assignées, non terminées, dues dans l'intervalle et pas encore rappelées. */
+	@Query(value = """
+			select t.id as id, t.project_id as projectId, t.title as title, t.assignee_id as recipientId,
+			       t.due_date as dueDate
+			from tasks t
+			where t.due_date between :from and :to and t.status <> 'DONE' and t.assignee_id is not null
+			  and t.due_reminder_sent_at is null""", nativeQuery = true)
+	List<DueItem> dueSoon(LocalDate from, LocalDate to);
+
+	@Modifying
+	@Query(value = "update tasks set due_reminder_sent_at = :now where id in (:ids)", nativeQuery = true)
+	void markReminded(Collection<UUID> ids, Instant now);
+
+	/** Échéance modifiée : un nouveau rappel sera envoyé. */
+	@Modifying
+	@Query(value = "update tasks set due_reminder_sent_at = null where id = :id", nativeQuery = true)
+	void resetReminder(UUID id);
+
+	interface DueItem {
+
+		UUID getId();
+
+		UUID getProjectId();
+
+		String getTitle();
+
+		UUID getRecipientId();
+
+		LocalDate getDueDate();
+
+	}
 
 	/** Compte supprimé : ses tâches redeviennent non assignées. */
 	@Modifying

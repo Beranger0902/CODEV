@@ -13,6 +13,8 @@ import com.novacore.project.domain.MemberRole;
 import com.novacore.project.domain.Project;
 import com.novacore.project.domain.ProjectApplication;
 import com.novacore.project.domain.ProjectApplicationRepository;
+import com.novacore.notification.Notice;
+import com.novacore.notification.Notifier;
 import com.novacore.shared.audit.AuditLogger;
 import com.novacore.shared.error.ApiException;
 import com.novacore.shared.web.ClientInfo;
@@ -33,14 +35,17 @@ public class ProjectTeamService {
 
 	private final AuditLogger audit;
 
+	private final Notifier notifier;
+
 	private final Clock clock;
 
 	ProjectTeamService(ProjectService projects, ProjectApplicationRepository applications, ProjectAssembler assembler,
-			AuditLogger audit, Clock clock) {
+			AuditLogger audit, Notifier notifier, Clock clock) {
 		this.projects = projects;
 		this.applications = applications;
 		this.assembler = assembler;
 		this.audit = audit;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -64,6 +69,8 @@ public class ProjectTeamService {
 		ProjectApplication application = applications.save(ProjectApplication.submit(projectId, applicantId,
 				input.roleId(), trimToNull(input.message()), clock.instant()));
 		audit.record(applicantId, "PROJECT_APPLICATION_SUBMITTED", "PROJECT", projectId, client);
+		notifier.notifyAll(ProjectNotices.managers(project), applicantId, "PROJECT_APPLICATION",
+				"Nouvelle candidature", project.getName(), "/projects/" + projectId + "/applications");
 		return assembler.toApplicationView(application, project);
 	}
 
@@ -88,14 +95,18 @@ public class ProjectTeamService {
 		}
 		project.addMember(application.getApplicantId(), MemberRole.CONTRIBUTOR, clock.instant());
 		application.accept(actorId, clock.instant());
+		notifier.notify(new Notice(application.getApplicantId(), actorId, "APPLICATION_ACCEPTED",
+				"Votre candidature est acceptée", project.getName(), "/projects/" + project.getId()));
 		audit.record(actorId, "PROJECT_APPLICATION_ACCEPTED", "PROJECT", project.getId(), client,
 				"applicant=" + application.getApplicantId());
 	}
 
 	public void reject(UUID applicationId, UUID actorId, ClientInfo client) {
 		ProjectApplication application = pendingApplication(applicationId);
-		projects.loadManageable(application.getProjectId(), actorId);
+		Project project = projects.loadManageable(application.getProjectId(), actorId);
 		application.reject(actorId, clock.instant());
+		notifier.notify(new Notice(application.getApplicantId(), actorId, "APPLICATION_REJECTED",
+				"Votre candidature n'a pas été retenue", project.getName(), "/projects/" + project.getId()));
 		audit.record(actorId, "PROJECT_APPLICATION_REJECTED", "PROJECT", application.getProjectId(), client);
 	}
 
