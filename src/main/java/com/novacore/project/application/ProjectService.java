@@ -126,7 +126,12 @@ public class ProjectService {
 			List<UUID> techIds = input.requiredTechnologyIds() != null ? input.requiredTechnologyIds() : List.of();
 			validateTechnologies(techIds);
 			int headcount = input.headcount() != null && input.headcount() > 0 ? input.headcount() : 1;
-			roles.add(project.newRole(input.title().trim(), trimToNull(input.description()), headcount, order++,
+			String commitment = trimToNull(input.commitment());
+			if (commitment != null && commitment.length() > 120) {
+				throw ApiException.badRequest("INVALID_ROLE", "La disponibilité est trop longue (120 caractères maximum).");
+			}
+			roles.add(project.newRole(input.title().trim(), trimToNull(input.description()), commitment, headcount,
+					order++,
 					techIds));
 		}
 		project.replaceRoles(roles);

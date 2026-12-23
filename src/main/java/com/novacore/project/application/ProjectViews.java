@@ -1,6 +1,7 @@
 package com.novacore.project.application;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,7 +17,7 @@ public final class ProjectViews {
 			List<DomainView> domains, List<TechnologyView> technologies, int memberCount, int openRoleCount) {
 	}
 
-	public record RoleView(UUID id, String title, String description, int headcount,
+	public record RoleView(UUID id, String title, String description, String commitment, int headcount,
 			List<TechnologyView> requiredTechnologies) {
 	}
 
@@ -31,7 +32,10 @@ public final class ProjectViews {
 			String features, String status, String visibility, Integer teamSizeLimit, String repoUrl, String demoUrl,
 			boolean applicationsOpen, UUID ownerId, List<DomainView> domains, List<TechnologyView> technologies,
 			List<RoleView> roles, List<MemberView> members, String viewerRole, boolean canManage,
-			boolean hiddenByModeration) {
+			boolean hiddenByModeration, List<DeliverableView> deliverables) {
+	}
+
+	public record DeliverableView(UUID id, String title, String url, String description, LocalDate deliveredOn) {
 	}
 
 	public record ApplicationView(UUID id, UUID projectId, UUID applicantId, String applicantUsername,

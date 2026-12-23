@@ -35,7 +35,8 @@ final class ProjectDtos {
 	}
 
 	record RoleRequest(@NotBlank(message = "L'intitulé du rôle est obligatoire.") @Size(max = 80) String title,
-			@Size(max = 1000) String description, @Positive Integer headcount, List<UUID> requiredTechnologyIds) {
+			@Size(max = 1000) String description, @Size(max = 120) String commitment, @Positive Integer headcount,
+			List<UUID> requiredTechnologyIds) {
 	}
 
 	record RolesRequest(List<@Valid RoleRequest> roles) {

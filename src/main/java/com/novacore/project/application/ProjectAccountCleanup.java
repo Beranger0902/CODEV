@@ -8,6 +8,7 @@ import com.novacore.identity.AccountDeleted;
 import com.novacore.project.domain.MemberRole;
 import com.novacore.project.domain.Project;
 import com.novacore.project.domain.ProjectApplicationRepository;
+import com.novacore.project.domain.ProjectInvitationRepository;
 import com.novacore.project.domain.ProjectMember;
 import com.novacore.project.domain.ProjectRepository;
 import com.novacore.project.domain.TaskRepository;
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Component;
  * <li>projet dont il était le seul membre : supprimé (c'était son contenu personnel) ;</li>
  * <li>projet qu'il dirigeait avec d'autres : la responsabilité passe au mainteneur le plus ancien,
  * à défaut au contributeur le plus ancien ;</li>
- * <li>ses tâches redeviennent non assignées, ses candidatures sont effacées.</li>
+ * <li>ses tâches redeviennent non assignées, ses candidatures et invitations sont effacées.</li>
  * </ul>
  */
 @Component
@@ -34,13 +35,16 @@ class ProjectAccountCleanup {
 
 	private final ProjectApplicationRepository applications;
 
+	private final ProjectInvitationRepository invitations;
+
 	private final AuditLogger audit;
 
 	ProjectAccountCleanup(ProjectRepository projects, TaskRepository tasks, ProjectApplicationRepository applications,
-			AuditLogger audit) {
+			ProjectInvitationRepository invitations, AuditLogger audit) {
 		this.projects = projects;
 		this.tasks = tasks;
 		this.applications = applications;
+		this.invitations = invitations;
 		this.audit = audit;
 	}
 
@@ -49,6 +53,7 @@ class ProjectAccountCleanup {
 		UUID userId = event.userId();
 		tasks.unassignAll(userId);
 		applications.deleteByApplicantId(userId);
+		invitations.deleteAllOf(userId);
 		for (Project project : projects.findAllByMember(userId)) {
 			if (project.memberCount() == 1) {
 				projects.delete(project);

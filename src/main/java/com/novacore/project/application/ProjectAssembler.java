@@ -13,11 +13,13 @@ import com.novacore.catalog.TechnologyView;
 import com.novacore.identity.AccountSummary;
 import com.novacore.identity.Accounts;
 import com.novacore.project.application.ProjectViews.ApplicationView;
+import com.novacore.project.application.ProjectViews.DeliverableView;
 import com.novacore.project.application.ProjectViews.MemberView;
 import com.novacore.project.application.ProjectViews.ProjectDetail;
 import com.novacore.project.application.ProjectViews.ProjectSummary;
 import com.novacore.project.application.ProjectViews.RoleView;
 import com.novacore.project.domain.Project;
+import com.novacore.project.domain.ProjectDeliverableRepository;
 import com.novacore.project.domain.ProjectApplication;
 import com.novacore.project.domain.ProjectMember;
 import com.novacore.project.domain.ProjectRole;
@@ -31,9 +33,12 @@ class ProjectAssembler {
 
 	private final Accounts accounts;
 
-	ProjectAssembler(Catalog catalog, Accounts accounts) {
+	private final ProjectDeliverableRepository deliverables;
+
+	ProjectAssembler(Catalog catalog, Accounts accounts, ProjectDeliverableRepository deliverables) {
 		this.catalog = catalog;
 		this.accounts = accounts;
+		this.deliverables = deliverables;
 	}
 
 	ProjectSummary toSummary(Project project) {
@@ -48,7 +53,8 @@ class ProjectAssembler {
 
 		List<RoleView> roles = project.getRoles()
 			.stream()
-			.map(role -> new RoleView(role.getId(), role.getTitle(), role.getDescription(), role.getHeadcount(),
+			.map(role -> new RoleView(role.getId(), role.getTitle(), role.getDescription(), role.getCommitment(),
+					role.getHeadcount(),
 					resolve(role.getRequiredTechnologyIds(), techById)))
 			.toList();
 
@@ -61,7 +67,14 @@ class ProjectAssembler {
 				project.getVisibility().name(), project.getTeamSizeLimit(), project.getRepoUrl(), project.getDemoUrl(),
 				project.isApplicationsOpen(), project.getOwnerId(), catalog.domains(project.getDomainIds()),
 				catalog.technologies(project.getTechnologyIds()), roles, members, viewerRole,
-				project.canManage(viewerId), project.isHiddenByModeration());
+				project.canManage(viewerId), project.isHiddenByModeration(), deliverables(project.getId()));
+	}
+
+	List<DeliverableView> deliverables(UUID projectId) {
+		return deliverables.findByProjectIdOrderByDisplayOrderAsc(projectId)
+			.stream()
+			.map(d -> new DeliverableView(d.getId(), d.getTitle(), d.getUrl(), d.getDescription(), d.getDeliveredOn()))
+			.toList();
 	}
 
 	MemberView toMemberView(ProjectMember member) {

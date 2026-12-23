@@ -277,6 +277,26 @@ Espace de travail **réservé aux membres** du projet (l'accès suit l'acceptati
 Détails : tâches avec statut (TODO/IN_PROGRESS/IN_REVIEW/DONE), priorité, assigné (membre uniquement),
 échéance et jalon ; **dépendances avec détection de cycle** ; progression des jalons (tâches terminées).
 
+### Collaboration d'équipe (`project`, catalogue §7)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| PUT | `/api/v1/projects/{id}/deliverables` | responsable — remplace la liste (affichée sur la fiche publique) |
+| POST/GET | `/api/v1/projects/{id}/invitations` | responsable — inviter par nom d'utilisateur / invitations en attente |
+| GET | `/api/v1/me/project-invitations` | invité — mes invitations en attente |
+| POST | `/api/v1/project-invitations/{id}/accept` · `/decline` | invité (acceptée → contributeur) |
+| DELETE | `/api/v1/project-invitations/{id}` | responsable — retirer |
+| GET/POST | `/api/v1/projects/{id}/threads` | membre — fils de discussion de l'équipe |
+| PUT/DELETE | `/api/v1/project-threads/{id}` | auteur (modifier) ; auteur ou responsable (supprimer) |
+| GET/POST | `/api/v1/project-threads/{id}/comments` | membre |
+| DELETE | `/api/v1/project-thread-comments/{id}` | auteur ou responsable |
+| GET/POST | `/api/v1/projects/{id}/documents` (`?kind=`) | membre — documents de référence (liens) |
+| DELETE | `/api/v1/project-documents/{id}` | auteur de l'ajout ou responsable |
+
+Chaque rôle recherché porte une **disponibilité attendue** (`commitment`, ex. « 5 h par semaine »).
+Types de document : SPEC, DESIGN, GUIDE, MEETING_NOTES, DECISION, OTHER. Notifications :
+PROJECT_INVITATION, PROJECT_INVITATION_ACCEPTED, PROJECT_THREAD_COMMENT. Un compte supprimé perd ses invitations.
+
 ## Questions et réponses (`qa`)
 
 Entraide technique : questions contextualisées (code, erreur, résultat attendu, essais), réponses,
@@ -437,7 +457,7 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 et §9 terminés ; ensuite §7, §8,
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6, §7 et §9 terminés ; ensuite §8,
 §17, §18, §21 et §22.
 
 ## Licence

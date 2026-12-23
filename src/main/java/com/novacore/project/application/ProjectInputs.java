@@ -12,7 +12,9 @@ public final class ProjectInputs {
 			Integer teamSizeLimit, String repoUrl, String demoUrl, List<UUID> domainIds, List<UUID> technologyIds) {
 	}
 
-	public record RoleInput(String title, String description, Integer headcount, List<UUID> requiredTechnologyIds) {
+	/** @param commitment disponibilité attendue pour ce rôle */
+	public record RoleInput(String title, String description, String commitment, Integer headcount,
+			List<UUID> requiredTechnologyIds) {
 	}
 
 	public record RolesUpdate(List<RoleInput> roles) {

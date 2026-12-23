@@ -154,9 +154,9 @@ public class Project {
 		roles.addAll(newRoles);
 	}
 
-	public ProjectRole newRole(String title, String description, int headcount, int displayOrder,
+	public ProjectRole newRole(String title, String description, String commitment, int headcount, int displayOrder,
 			Collection<UUID> requiredTechnologyIds) {
-		return new ProjectRole(title, description, headcount, displayOrder, requiredTechnologyIds);
+		return new ProjectRole(title, description, commitment, headcount, displayOrder, requiredTechnologyIds);
 	}
 
 	// --- équipe ---

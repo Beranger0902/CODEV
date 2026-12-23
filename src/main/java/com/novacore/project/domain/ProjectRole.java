@@ -33,6 +33,9 @@ public class ProjectRole {
 	@Column(nullable = false)
 	private int displayOrder;
 
+	/** Disponibilité attendue (ex. « 5 h par semaine »). */
+	private String commitment;
+
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "project_role_skills", joinColumns = @JoinColumn(name = "role_id"))
 	@Column(name = "technology_id", nullable = false)
@@ -41,11 +44,12 @@ public class ProjectRole {
 	protected ProjectRole() {
 	}
 
-	ProjectRole(String title, String description, int headcount, int displayOrder,
+	ProjectRole(String title, String description, String commitment, int headcount, int displayOrder,
 			Collection<UUID> requiredTechnologyIds) {
 		this.id = UUID.randomUUID();
 		this.title = title;
 		this.description = description;
+		this.commitment = commitment;
 		this.headcount = headcount;
 		this.displayOrder = displayOrder;
 		this.requiredTechnologyIds.addAll(requiredTechnologyIds);
@@ -61,6 +65,10 @@ public class ProjectRole {
 
 	public String getDescription() {
 		return description;
+	}
+
+	public String getCommitment() {
+		return commitment;
 	}
 
 	public int getHeadcount() {

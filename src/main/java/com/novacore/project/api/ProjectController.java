@@ -100,7 +100,8 @@ class ProjectController {
 		var roles = r.roles() == null ? java.util.List.<RoleInput>of()
 				: r.roles()
 					.stream()
-					.map(x -> new RoleInput(x.title(), x.description(), x.headcount(), x.requiredTechnologyIds()))
+					.map(x -> new RoleInput(x.title(), x.description(), x.commitment(), x.headcount(),
+							x.requiredTechnologyIds()))
 					.toList();
 		return projects.replaceRoles(id, CurrentUser.id(jwt), new ProjectInputs.RolesUpdate(roles),
 				ClientInfo.from(http));
