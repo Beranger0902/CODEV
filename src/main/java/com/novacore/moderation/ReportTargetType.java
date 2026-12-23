@@ -18,6 +18,12 @@ public enum ReportTargetType {
 	POST_COMMENT,
 
 	/** Message privé : seul le message signalé est montré aux modérateurs. */
-	MESSAGE
+	MESSAGE,
+
+	COMMUNITY,
+
+	COMMUNITY_POST,
+
+	COMMUNITY_COMMENT
 
 }

@@ -71,7 +71,7 @@ public class ReportService {
 
 		ModerationCase moderationCase = cases.findByTargetTypeAndTargetIdAndStatus(type, input.targetId(), CaseStatus.OPEN)
 			.orElseGet(() -> cases.saveAndFlush(ModerationCase.open(type, input.targetId(), content.authorId(),
-					content.title(), content.excerpt(), now)));
+					content.title(), content.excerpt(), content.scopeId(), now)));
 		if (reports.existsByCaseIdAndReporterId(moderationCase.getId(), reporterId)) {
 			throw ApiException.conflict("ALREADY_REPORTED", "Vous avez déjà signalé ce contenu.");
 		}

@@ -24,6 +24,12 @@ public interface ModerationCaseRepository extends JpaRepository<ModerationCase, 
 			  and (:escalated is null or c.escalated = :escalated)""")
 	Page<ModerationCase> queue(CaseStatus status, ReportTargetType targetType, Boolean escalated, Pageable pageable);
 
+	/** Dossiers d'un espace délégué (communauté), les plus récemment signalés d'abord. */
+	@Query("""
+			select c from ModerationCase c where c.scopeId = :scopeId and c.status = :status
+			order by c.lastReportedAt desc""")
+	Page<ModerationCase> inScope(UUID scopeId, CaseStatus status, Pageable pageable);
+
 	/** Antécédents : dossiers ayant abouti à une mesure contre cet auteur. */
 	long countByTargetAuthorIdAndStatus(UUID targetAuthorId, CaseStatus status);
 

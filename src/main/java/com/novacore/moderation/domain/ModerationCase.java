@@ -44,6 +44,10 @@ public class ModerationCase {
 	@Column(updatable = false)
 	private String contentExcerpt;
 
+	/** Espace délégué (communauté) dont les responsables peuvent traiter le dossier. */
+	@Column(updatable = false)
+	private UUID scopeId;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private CaseStatus status = CaseStatus.OPEN;
@@ -85,7 +89,7 @@ public class ModerationCase {
 	}
 
 	public static ModerationCase open(ReportTargetType targetType, UUID targetId, UUID targetAuthorId, String title,
-			String excerpt, Instant now) {
+			String excerpt, UUID scopeId, Instant now) {
 		ModerationCase c = new ModerationCase();
 		c.id = UUID.randomUUID();
 		c.targetType = targetType;
@@ -93,6 +97,7 @@ public class ModerationCase {
 		c.targetAuthorId = targetAuthorId;
 		c.contentTitle = truncate(title, MAX_TITLE);
 		c.contentExcerpt = truncate(excerpt, MAX_EXCERPT);
+		c.scopeId = scopeId;
 		c.firstReportedAt = now;
 		c.lastReportedAt = now;
 		return c;
@@ -162,6 +167,10 @@ public class ModerationCase {
 
 	public UUID getTargetId() {
 		return targetId;
+	}
+
+	public UUID getScopeId() {
+		return scopeId;
 	}
 
 	public UUID getTargetAuthorId() {

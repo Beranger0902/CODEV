@@ -56,6 +56,7 @@ com.novacore
 ├── profile/         Profil développeur, compétences, parcours, photo, portfolio, badges, visibilité
 ├── project/         Projets, candidatures, membres (p.1) + tâches, jalons, Kanban (p.2)
 ├── qa/              Questions, réponses, solution acceptée, votes, commentaires
+├── community/       Communautés : répertoire, adhésion, rôles, publications, invitations
 ├── feed/            Publications, fil, commentaires, réactions, favoris, abonnements, tableau de bord
 ├── moderation/      Signalements, file de modération, décisions, suspensions (SPI : ReportableContent)
 ├── messaging/       Messagerie privée : conversations, non-lus, archivage, blocage
@@ -346,6 +347,38 @@ visibilité de chaque publication), écriture réservée aux membres connectés.
   suspendu ou désactivé disparaissent du fil ; la suppression d'un compte efface ses contenus et recalcule
   les compteurs des publications touchées.
 
+## Communautés (`community`, catalogue §6)
+
+| Méthode | Route | Accès |
+|---|---|---|
+| GET | `/api/v1/communities` | public — répertoire : `kind`, `technologyId`, `domainId`, `country`, `parentId`, `search` |
+| POST | `/api/v1/communities` | connecté — le créateur devient responsable (10 communautés au plus) |
+| GET/PUT/DELETE | `/api/v1/communities/{slug}` | public / responsables / responsable principal |
+| POST | `/api/v1/communities/{slug}/join` · `/leave` | connecté |
+| GET | `/api/v1/communities/{slug}/members` (`status`) | selon la visibilité ; demandes et exclus pour les responsables |
+| POST | `…/members/{userId}/approve` · `/reject` · `/unban` ; PUT `/role` ; DELETE (`ban`) | responsables (rôles : responsable principal) |
+| POST | `/api/v1/communities/{slug}/ownership` | responsable principal |
+| POST/GET | `/api/v1/communities/{slug}/invitations` ; GET `/me/community-invitations` | responsables (ou membres d'une communauté ouverte) / invité |
+| POST/DELETE | `/api/v1/community-invitations/{id}/accept` · `/decline` · DELETE | invité / auteur ou responsable |
+| GET/POST | `/api/v1/communities/{slug}/posts` (`kind`) · `/activity` | lecture selon la visibilité / membres |
+| PUT/DELETE | `/api/v1/community-posts/{id}` · `/pin` ; GET/POST `/comments` ; PUT/DELETE `/community-comments/{id}` | auteur, responsables |
+| GET/POST | `/api/v1/communities/{slug}/reports` · `/{caseId}/resolve` · `/dismiss` | responsables |
+
+- **Types** : thématique (web, mobile, IA, cybersécurité, cloud, DevOps… via les domaines et technologies du
+  référentiel), **chapitre local** (pays obligatoire, rattachable à une communauté), **établissement**.
+- **Adhésion** ouverte, sur validation (responsables prévenus) ou sur invitation ; visibilité publique ou
+  privée (page visible, publications et membres réservés aux membres).
+- **Rôles** : responsable (un seul, transmissible), modérateurs (nommés par le responsable), membres ;
+  exclusion durable possible. Changements de rôle, exclusions et transferts audités.
+- **Publications** : discussions, ressources (lien obligatoire), annonces (responsables, épinglables à 3,
+  les membres sont prévenus) ; commentaires ; activité récente (adhésions, publications, commentaires).
+- **Signalements** : chaque page affiche ses règles, ses responsables et la procédure de signalement et de
+  contestation. Les signalements des publications et commentaires d'une communauté sont traités par ses
+  responsables (modération déléguée via `com.novacore.moderation.ModerationDesk` : retrait ou classement,
+  jamais de sanction de compte) ; la communauté elle-même relève de l'équipe de modération.
+- Suppression d'un compte : publications et commentaires effacés, responsabilité transmise au modérateur
+  (sinon au membre) le plus ancien, communauté vide supprimée.
+
 ## Notifications et messagerie (`notification`, `messaging`, catalogue §9)
 
 | Méthode | Route | Accès |
@@ -404,8 +437,8 @@ Architecture : les modules de contenu implémentent l'interface `com.novacore.mo
 
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4 terminés ; ensuite §6 (communautés),
-puis §7, §8, §9…
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 et §9 terminés ; ensuite §7, §8,
+§17, §18, §21 et §22.
 
 ## Licence
 

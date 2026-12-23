@@ -15,13 +15,13 @@ class ModerationCaseTest {
 
 	private static ModerationCase newCase() {
 		return ModerationCase.open(ReportTargetType.PROJECT, UUID.randomUUID(), UUID.randomUUID(), "Projet",
-				"Description", NOW);
+				"Description", null, NOW);
 	}
 
 	@Test
 	void opensWithSnapshotAndTruncatesLongContent() {
 		ModerationCase c = ModerationCase.open(ReportTargetType.QUESTION, UUID.randomUUID(), null, "  Titre  ",
-				"x".repeat(5000), NOW);
+				"x".repeat(5000), null, NOW);
 		assertThat(c.isOpen()).isTrue();
 		assertThat(c.getContentTitle()).isEqualTo("Titre");
 		assertThat(c.getContentExcerpt()).hasSize(ModerationCase.MAX_EXCERPT).endsWith("…");
