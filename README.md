@@ -76,7 +76,7 @@ Hibernate est en `ddl-auto=validate` : **toute modification de schéma passe par
 
 | Méthode | Route | Accès | Rôle |
 |---|---|---|---|
-| POST | `/api/v1/auth/register` | public | Inscription (202, e-mail de vérification) |
+| POST | `/api/v1/auth/register` | public | Inscription (`acceptTerms` et `confirmAge` requis ; 202, e-mail de vérification) |
 | POST | `/api/v1/auth/verify-email` | public | Confirmation de l'adresse |
 | POST | `/api/v1/auth/verify-email/resend` | public | Renvoi du lien |
 | POST | `/api/v1/auth/login` | public | Jeton d'accès (15 min) + refresh token (30 j) |
@@ -518,10 +518,22 @@ L'attribution des rôles (`PUT /api/v1/admin/users/{id}/roles`) et le référent
 - Les textes sont dans `src/main/resources/legal/` ; leur version suit `novacore.identity.terms-version`.
   Suppression du compte : §1 ; sauvegarde et restauration : section « Production ».
 
+## Qualité et exploitation (catalogue §22)
+
+- **Intégration continue** : `.github/workflows/ci.yml` (compilation, tests unitaires, architecture des modules,
+  tests d'intégration Testcontainers) ; **Dependabot** chaque semaine (Maven, actions GitHub, images Docker).
+- **Supervision** : `/actuator/prometheus` (métriques HTTP, JVM, base, erreurs), sondes `/actuator/health/*` ;
+  en production, Actuator écoute sur un port interne (`MANAGEMENT_PORT`, 8081).
+- **Suivi des erreurs** : identifiant `X-Request-Id` dans chaque réponse et chaque ligne de journal ; une erreur
+  inattendue renvoie `INTERNAL_ERROR` avec cet identifiant, est journalisée avec sa trace et comptée
+  (`novacore.errors.unexpected`).
+- **Documentation** : [`docs/architecture.md`](docs/architecture.md) (modules, points d'extension, conventions)
+  et [`docs/operations.md`](docs/operations.md) (déploiement, supervision, sauvegardes, tâches planifiées).
+
 ## Prochains modules
 
-Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9, §17 (partie serveur), §18 et §21
-terminés ; ensuite §22.
+Version 1, domaine par domaine dans l'ordre du catalogue : §1 à §4, §6 à §9, §17 (partie serveur), §18, §21 et
+§22 terminés : la version 1 côté backend est complète. Le frontend reste à faire.
 
 ## Licence
 

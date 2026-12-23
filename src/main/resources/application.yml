@@ -30,6 +30,11 @@ spring:
           enabled: true
       completion-mode: delete
 
+logging:
+  pattern:
+    # Identifiant de requête dans chaque ligne de journal (voir RequestIdFilter).
+    level: "%5p [%X{requestId:-}]"
+
 server:
   # Réponses JSON compressées (gzip) au-delà de 1 Ko.
   compression:
@@ -44,7 +49,11 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus : métriques techniques et métier (à n'exposer que sur un réseau interne, voir application-prod).
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: novacore-backend
   endpoint:
     health:
       probes:

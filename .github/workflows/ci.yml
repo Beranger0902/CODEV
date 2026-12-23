@@ -1,0 +1,52 @@
+# Intégration continue (catalogue §22) : compilation, tests unitaires, vérification de l'architecture
+# modulaire et tests d'intégration sur un vrai PostgreSQL (Testcontainers, Docker est disponible sur les
+# runners Ubuntu de GitHub).
+name: CI
+
+on:
+  push:
+    branches: [main, beranger]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Compiler et tester
+        run: ./mvnw -B -ntp verify
+
+      - name: Publier les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-de-tests
+          path: target/surefire-reports/
+          retention-days: 14
+
+      - name: Publier les diagrammes des modules
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: architecture-modules
+          path: target/spring-modulith-docs/
+          retention-days: 14

@@ -3,6 +3,8 @@ package com.novacore.shared.error;
 import java.util.Map;
 import java.util.Objects;
 
+import com.novacore.shared.web.RequestIdFilter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +14,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,6 +31,32 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+	private final MeterRegistry meters;
+
+	GlobalExceptionHandler(MeterRegistry meters) {
+		this.meters = meters;
+	}
+
+	/**
+	 * Erreur inattendue (catalogue §22, suivi des erreurs) : trace complète dans le journal avec l'identifiant de
+	 * requête, compteur {@code novacore.errors.unexpected} pour l'alerte, et réponse 500 sans détail interne.
+	 * Les refus de Spring Security sont laissés à leurs propres gestionnaires (401/403).
+	 */
+	@ExceptionHandler(Exception.class)
+	ProblemDetail handleUnexpected(Exception ex) throws Exception {
+		if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
+			throw ex;
+		}
+		String requestId = RequestIdFilter.current();
+		log.error("Erreur inattendue [requestId={}]", requestId, ex);
+		meters.counter("novacore.errors.unexpected", "exception", ex.getClass().getSimpleName()).increment();
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+				"Une erreur inattendue s'est produite. Si elle persiste, transmettez l'identifiant de requête au support.");
+		problem.setProperty("code", "INTERNAL_ERROR");
+		problem.setProperty("requestId", requestId);
+		return problem;
+	}
 
 	@ExceptionHandler(ApiException.class)
 	ProblemDetail handleApiException(ApiException ex) {

@@ -16,6 +16,12 @@ spring:
       mail.smtp.starttls.enable: true
       mail.smtp.starttls.required: true
 
+management:
+  server:
+    # Actuator sur un port séparé, non publié par le reverse proxy : /actuator/prometheus n'est joignable
+    # que depuis le réseau interne (Prometheus, sondes de l'orchestrateur).
+    port: ${MANAGEMENT_PORT:8081}
+
 server:
   # L'API est exposée derrière un reverse proxy de confiance (TLS terminé en amont).
   forward-headers-strategy: native
